@@ -7,6 +7,17 @@ words. The technical details follow.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-02
+
+Homebrew install on macOS and Linux, and a lighter MCP bridge.
+
+### In short
+
+- **Install with Homebrew.** `brew tap gascoigne-ai/tap https://github.com/gascoigne-ai/tap && brew install gascoigne`,
+  then `brew upgrade gascoigne`. Each release updates the formula by itself.
+- **A lighter MCP bridge.** Every `gascoigne mcp` process loaded the prose model at start, about 860MB each. It now
+  loads on the first paragraph and unloads when idle.
+
 ### Added
 
 - `brew tap gascoigne-ai/tap https://github.com/gascoigne-ai/tap && brew install gascoigne` installs the release binary on macOS and Linux. The release workflow updates
