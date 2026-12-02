@@ -83,7 +83,7 @@ jobs:
             gh release create "${TAG}" dist/* --title "${TAG}" --notes-file notes.md --verify-tag
           fi
 
-  # Points the Homebrew formula (gascoigne-ai/homebrew-tap) at this release. Needs the TAP_TOKEN
+  # Points the Homebrew formula (gascoigne-ai/tap) at this release. Needs the TAP_TOKEN
   # secret: a token with contents write on that repo. Without it the job only warns.
   tap:
     needs: release
@@ -97,7 +97,7 @@ jobs:
             echo "::warning::TAP_TOKEN is not set: the Homebrew formula was not updated"
             exit 0
           fi
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/gascoigne-ai/homebrew-tap.git" tap
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/gascoigne-ai/tap.git" tap
           cd tap
           scripts/update-formula.sh "${TAG#v}"
           git config user.name "github-actions[bot]"

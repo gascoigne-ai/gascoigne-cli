@@ -9,8 +9,8 @@ words. The technical details follow.
 
 ### Added
 
-- `brew install gascoigne-ai/tap/gascoigne` installs the release binary on macOS and Linux. The release workflow updates
-  the formula in gascoigne-ai/homebrew-tap (needs the `TAP_TOKEN` secret).
+- `brew tap gascoigne-ai/tap https://github.com/gascoigne-ai/tap && brew install gascoigne` installs the release binary on macOS and Linux. The release workflow updates
+  the formula in gascoigne-ai/tap (needs the `TAP_TOKEN` secret).
 
 ### Fixed
 

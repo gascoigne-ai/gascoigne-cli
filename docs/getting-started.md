@@ -9,7 +9,8 @@ go install github.com/gascoigne-ai/gascoigne-cli/cmd/gascoigne@latest
 **Homebrew** (macOS, Linux):
 
 ```sh
-brew install gascoigne-ai/tap/gascoigne
+brew tap gascoigne-ai/tap https://github.com/gascoigne-ai/tap
+brew install gascoigne
 ```
 
 **Prebuilt binary** (Linux, macOS), verified against the release's `checksums.txt`, into `~/.local/bin`:
