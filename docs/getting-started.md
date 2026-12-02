@@ -10,11 +10,9 @@ go install github.com/gascoigne-ai/gascoigne-cli/cmd/gascoigne@latest
 
 ```sh
 brew tap gascoigne-ai/tap https://github.com/gascoigne-ai/tap
+brew trust --formula gascoigne-ai/tap/gascoigne   # brew asks you to trust a third-party tap's formula
 brew install gascoigne
 ```
-
-The binary is not notarized: if macOS blocks the first run, allow it under System Settings → Privacy & Security,
-or run `xattr -d com.apple.quarantine "$(brew --prefix)/bin/gascoigne"`.
 
 **Prebuilt binary** (Linux, macOS), verified against the release's `checksums.txt`, into `~/.local/bin`:
 
