@@ -7,6 +7,11 @@ words. The technical details follow.
 
 ## [Unreleased]
 
+### Added
+
+- `brew install gascoigne-ai/tap/gascoigne` installs the release binary on macOS and Linux. The release workflow updates
+  the formula in gascoigne-ai/homebrew-tap (needs the `TAP_TOKEN` secret).
+
 ### Fixed
 
 - The prose model no longer loads at start (`optimizers.prose.warm` now defaults to false). Each `gascoigne mcp`
