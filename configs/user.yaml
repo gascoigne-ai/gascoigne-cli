@@ -222,7 +222,7 @@ version: 1
 #     model: kompress-v2-base                     ## or ctxprune-small (also trained on tool output, logs and code; gascoigne prose install -name ctxprune-small)
 #     device: auto                                ## auto (CUDA or CoreML, else CPU), cuda, coreml or cpu
 #     threshold: 0.5                              ## keep score from which a word stays; higher drops more
-#     warm: true                                  ## load the model at server start, not on the first paragraph
+#     warm: false                                 ## true loads the model at start (about 860MB per process), not on the first paragraph
 #     idle: 5m                                    ## unload the model (frees GPU memory) after this long unused; 0 keeps it
 #     min_words: 40                               ## shorter paragraphs stay as they are
 #   embedjson:                                    ## JSON with record arrays inside text (log response bodies), crushed in place

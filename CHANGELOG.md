@@ -7,6 +7,11 @@ words. The technical details follow.
 
 ## [Unreleased]
 
+### Fixed
+
+- The prose model no longer loads at start (`optimizers.prose.warm` now defaults to false). Each `gascoigne mcp`
+  process held its own copy, about 860MB, as a thin bridge. It loads on the first paragraph and unloads when idle.
+
 ## [0.12.0] - 2026-11-23
 
 The last minor release before GA: shorter output for compound shell lines and git history commands, a ledger that

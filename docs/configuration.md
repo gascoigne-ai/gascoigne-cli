@@ -260,7 +260,7 @@ rows, query matches) and mark every gap.
 | | `model` | kompress-v2-base | Hugging Face name: `kompress-v2-base` (general prose compressor, 274 MB) or `ctxprune-small` (also trained on tool output, logs and code, 563 MB; `gascoigne prose install -name ctxprune-small`). Keeps fewer words at the same threshold, so raise `threshold` to compare. |
 | | `device` | auto | `auto` (CUDA or CoreML, else CPU), `cuda`, `coreml` or `cpu`. |
 | | `threshold` | 0.5 | Keep score from which a word stays; higher drops more. |
-| | `warm` | true | Load the model when the server starts instead of on the first prose paragraph. |
+| | `warm` | false | Load the model when the optimizer starts (every `mcp` and server process holds its own copy, about 860MB) instead of on the first prose paragraph. |
 | | `min_words` | 40 | Shorter paragraphs stay as they are. |
 | | `idle` | 5m | Free the model and its GPU memory after this long without a paragraph; the next one reloads it. `0` keeps it loaded. |
 | `test` | `coverage_below` | 80 | Coverage reports list files under this percent; the rest are counted. |

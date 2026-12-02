@@ -41,8 +41,8 @@ for both). Compare on your own text before switching.
    auto|cpu|cuda12|cuda13` picks the ONNX Runtime build; auto reads the CUDA version from
    `nvidia-smi`, and macOS has no GPU variant (CoreML is built in). A CUDA build also needs the
    CUDA runtime and cuDNN 9 on the library path; it falls back to the CPU when they are missing.
-2. Enable it: `experimental: [prose]`, or answer yes in `gascoigne setup`, which also asks which model to use (saved as a preference that wins over `optimizers.prose.model`) and runs step 1 for it, checking the files of the chosen model (in the terminal it waits for the download; in the browser it downloads in the background). The server loads the
-   model at start (`optimizers.prose.warm`), so the first request does not wait for it. After `optimizers.prose.idle` (default 5m, 0 keeps it) without a paragraph the model is unloaded, freeing GPU memory; the next paragraph loads it again, which takes a few seconds.
+2. Enable it: `experimental: [prose]`, or answer yes in `gascoigne setup`, which also asks which model to use (saved as a preference that wins over `optimizers.prose.model`) and runs step 1 for it, checking the files of the chosen model (in the terminal it waits for the download; in the browser it downloads in the background). The model loads on the first
+   paragraph; set `optimizers.prose.warm: true` to load it at start (every `gascoigne mcp` and server process then holds its own copy, about 860MB). After `optimizers.prose.idle` (default 5m, 0 keeps it) without a paragraph the model is unloaded, freeing GPU memory; the next paragraph loads it again, which takes a few seconds.
 
 Status: `gascoigne prose status` and the dashboard (the *Experimental* status line, shown when any experiment is on) say `off`, `not-installed` or `ready`. The pass has its own optimizer id, `prose`, so its savings are the `prose` row of
 `gain -by optimizer` and of the *By optimizer* tab; the status line adds them to the model's state.

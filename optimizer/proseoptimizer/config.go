@@ -22,8 +22,8 @@ type Config struct {
 	Model string `yaml:"model"`
 	// Threshold is the keep score from which a word stays; higher drops more.
 	Threshold float64 `yaml:"threshold"`
-	// Warm loads the model when the optimizer starts, so the server's first
-	// request does not wait for it.
+	// Warm loads the model when the optimizer starts. Off by default: every
+	// process that builds the pipeline (each `gascoigne mcp`, the server) would hold its own copy.
 	Warm bool `yaml:"warm"`
 	// Idle unloads the model (freeing GPU memory) after this long without a
 	// paragraph; the next one loads it again, which takes seconds. 0 keeps it.
