@@ -1,5 +1,33 @@
 # Ledger (gorm + sqlite, `extension/ledger`)
 
+## Model (the `component` contract)
+
+| Type | Values | Rule |
+|---|---|---|
+| `Outcome` | `optimized`, `unchanged`, `bypassed`, `error`, `rerequested` | of `Event.Outcome` and `Stat.Outcome` (set for `ByReason` and `ByFamilyOutcome`, empty otherwise) |
+| `Grouping` | the `By*` constants; empty = `ByRoute` | `StatsQuery.By`. Boundaries (`gain -by`, MCP `stats`, `inproc.StatsQuery.By`) convert the string; the ledger refuses an unknown one when asked (`stats: unknown grouping "x"`), and `inproc` earlier (`ErrBadQuery`) |
+| `FailureReason` | open set; `ReasonError`, `ReasonRawRequested`, `ReasonManual` are the ones code sets or acts on | `MarkFailure` and `FailureInfo.Reason`. `gascoigne fail -reason` takes free text and existing rows hold anything, so nothing validates it |
+
+Types only: the database columns, `user_version` and every JSON shape are plain strings as before.
+Wire types (`mcptool.StatsReport`, `StatsJSON`, `inproc.StatsQuery`, `inproc.Run`) and database rows
+stay `string` and convert at the edge.
+
+Ports, by what each caller uses:
+
+| Caller | Methods | Takes |
+|---|---|---|
+| pipeline (`internal/service`) | writes: `SaveRaw`, `Record`, `MarkFailure` | `Ledger` |
+| `history` filter | reads: `Failures`, `Stats` | `Ledger` |
+| retrieve (`mcptool.Original`) | `GetRaw`, then `MarkFailure` on a whole read | `Ledger` |
+| reports (`mcptool.BuildOverview`, `BuildCosts`, `AddStats`) | `Stats` only | `StatsSource` |
+| CLI, dashboard, `inproc` | more than the contract has | `*ledger.Ledger` |
+
+`Ledger` is one composite that embeds `StatsSource{Stats}`, the one subset a caller needs whole.
+Rejected: splitting it into `RawStore` (`SaveRaw`, `GetRaw`), `Recorder` (`Record`, `MarkFailure`,
+`Failures`) and `StatsSource`. The first two match no caller: the pipeline, retrieve and the history
+filter each cross the lines, so each would still take the composite. Revisit when a caller needs
+exactly another subset, or a second implementation provides only part of the contract.
+
 ## Storage
 
 - Pure-Go driver (`gormlite`), WAL mode, busy timeout 5 s.
@@ -150,5 +178,5 @@ Filters and no-op optimizers explain themselves via the `skip_reason` attr (`pay
 ## Failure history
 
 Signals → `MarkFailure(key, reason)`: optimizer error (`error`), agent fetched the raw original
-(`raw_requested`), `gascoigne fail` (`manual`). The `history` filter first marks a key `level=gentle` from `gentle_after` (1) failures, or every key of a family whose runs were fetched raw in `family_rerequest_rate` (0.3) of at least `family_min_runs` (20) runs within `family_window` (7 d; `Stats` by `family_outcome`, cached a minute), which the `gentle` route in `router.routes` matches (chain of `*/gentle` instances with wider caps, defined in `optimizers`; a pipeline that lists `log` also runs `log/gentle`), and bypasses it once
+(`raw_requested`), `gascoigne fail` (`manual`, or the free text of `-reason`). The `history` filter first marks a key `level=gentle` from `gentle_after` (1) failures, or every key of a family whose runs were fetched raw in `family_rerequest_rate` (0.3) of at least `family_min_runs` (20) runs within `family_window` (7 d; `Stats` by `family_outcome`, cached a minute), which the `gentle` route in `router.routes` matches (chain of `*/gentle` instances with wider caps, defined in `optimizers`; a pipeline that lists `log` also runs `log/gentle`), and bypasses it once
 `count >= max_failures` and its last failure is younger than `failure_ttl` (24h; 0 never expires). A fetch URL whose last failure was `raw_requested` needs `fetch_max_failures` (3): a doc page is read whole by design. `gain -failures` shows the raw tokens passed since the last failure (history-bypassed runs of the key). `gascoigne forget <key>` resets it. `recover_after` (3) optimized runs of a key in a row (counted in `failures.ok`, reset by a new failure) drop its count by one, so a source the agent no longer re-fetches leaves the gentle route.

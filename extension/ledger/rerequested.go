@@ -44,7 +44,7 @@ func (l *Ledger) migrateRerequested(ctx context.Context) error {
 	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		var fetched []failure
-		if err := tx.Where("reason = ?", component.ReasonRawRequested).Find(&fetched).Error; err != nil {
+		if err := tx.Where("reason = ?", string(component.ReasonRawRequested)).Find(&fetched).Error; err != nil {
 			return err
 		}
 		for _, f := range fetched {

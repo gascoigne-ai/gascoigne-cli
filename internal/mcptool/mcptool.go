@@ -104,12 +104,12 @@ type StatsInput struct {
 
 // AddStats registers a tool reporting token savings, by default per optimizer
 // family in the calling session.
-func AddStats(server *mcp.Server, ledger component.Ledger, sessions *Sessions) {
+func AddStats(server *mcp.Server, source component.StatsSource, sessions *Sessions) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "stats",
 		Description: "Token savings so far (this session by default): overview of outcomes, commands, optimizers and skips, or one grouping.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in StatsInput) (*mcp.CallToolResult, any, error) {
-		q := component.StatsQuery{By: in.By, Session: in.Session}
+		q := component.StatsQuery{By: component.Grouping(in.By), Session: in.Session}
 		switch q.Session {
 		case "":
 			q.Session = sessions.Of(req)
@@ -117,7 +117,7 @@ func AddStats(server *mcp.Server, ledger component.Ledger, sessions *Sessions) {
 			q.Session = ""
 		}
 		if q.By == "" {
-			o, err := BuildOverview(ctx, ledger, q)
+			o, err := BuildOverview(ctx, source, q)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -127,7 +127,7 @@ func AddStats(server *mcp.Server, ledger component.Ledger, sessions *Sessions) {
 			}
 			return Result(o.Table()), nil, nil
 		}
-		stats, err := ledger.Stats(ctx, q)
+		stats, err := source.Stats(ctx, q)
 		if err != nil {
 			return nil, nil, err
 		}

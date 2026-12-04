@@ -20,7 +20,7 @@ type grouping struct {
 	steps  bool
 }
 
-var groupings = map[string]grouping{
+var groupings = map[component.Grouping]grouping{
 	component.ByRoute:    {column: "events.route"},
 	component.BySession:  {column: "events.session"},
 	component.ByAgent:    {column: "events.agent"},
@@ -39,7 +39,7 @@ var groupings = map[string]grouping{
 }
 
 // reports are the groupings with a query of their own.
-var reports = map[string]func(ledger *Ledger, ctx context.Context, query component.StatsQuery) ([]component.Stat, error){
+var reports = map[component.Grouping]func(ledger *Ledger, ctx context.Context, query component.StatsQuery) ([]component.Stat, error){
 	component.ByReason:        (*Ledger).reasons,
 	component.ByFamilyOutcome: (*Ledger).familyOutcomes,
 }
@@ -101,8 +101,8 @@ func (row statRow) stat() component.Stat {
 }
 
 // period buckets events.ts (unix ms) in local time.
-func period(by string) string {
-	format := map[string]string{component.ByDay: "%Y-%m-%d", component.ByWeek: "%Y-W%W", component.ByMonth: "%Y-%m"}[by]
+func period(by component.Grouping) string {
+	format := map[component.Grouping]string{component.ByDay: "%Y-%m-%d", component.ByWeek: "%Y-W%W", component.ByMonth: "%Y-%m"}[by]
 	return fmt.Sprintf("strftime('%s', events.ts / 1000, 'unixepoch', 'localtime')", format)
 }
 
@@ -148,7 +148,7 @@ func (l *Ledger) steps(ctx context.Context) *gorm.DB {
 const eventOut = "CASE WHEN events.outcome = 'rerequested' THEN events.out_tokens + events.raw_tokens ELSE events.out_tokens END"
 
 // outTokens is the column or expression the grouping sums as output tokens.
-func (l *Ledger) outTokens(by string) string {
+func (l *Ledger) outTokens(by component.Grouping) string {
 	if by == component.ByFamily || by == component.ByOptimizer || by == component.ByDialect {
 		return "steps.out_tokens"
 	}
@@ -156,7 +156,7 @@ func (l *Ledger) outTokens(by string) string {
 }
 
 // aggregates: events count outcomes; every step is an optimization.
-func (l *Ledger) aggregates(by string) string {
+func (l *Ledger) aggregates(by component.Grouping) string {
 	if by == component.ByFamily || by == component.ByOptimizer || by == component.ByDialect {
 		return `max(steps.family) AS family, count(*) AS runs, count(*) AS optimized, 0 AS failed,
 			sum(steps.raw_tokens) AS raw_tokens, sum(steps.out_tokens) AS out_tokens,
@@ -174,7 +174,7 @@ type Failure struct {
 	Key    string
 	Count  int
 	Last   time.Time
-	Reason string
+	Reason component.FailureReason
 	// RawTokens passed unoptimized because the history filter bypassed the
 	// key since its last failure.
 	RawTokens int
@@ -187,7 +187,7 @@ func (l *Ledger) FailureList(ctx context.Context) ([]Failure, error) {
 	}
 	fs := make([]Failure, len(rows))
 	for i, r := range rows {
-		fs[i] = Failure{Key: r.Key, Count: r.Count, Last: time.UnixMilli(r.LastTS), Reason: r.Reason}
+		fs[i] = Failure{Key: r.Key, Count: r.Count, Last: time.UnixMilli(r.LastTS), Reason: component.FailureReason(r.Reason)}
 		err := l.db.WithContext(ctx).Model(&event{}).
 			Where("key = ? AND filter = 'history' AND outcome = ? AND ts >= ?", r.Key, component.Bypassed, r.LastTS).
 			Select("coalesce(sum(raw_tokens), 0)").Scan(&fs[i].RawTokens).Error
@@ -226,7 +226,7 @@ func (l *Ledger) reasons(ctx context.Context, query component.StatsQuery) ([]com
 			return nil, err
 		}
 		stats[i] = component.Stat{
-			Group: cmp.Or(r.Filter, "-"), Command: r.Command, Outcome: r.Outcome, Reason: last.Reason,
+			Group: cmp.Or(r.Filter, "-"), Command: r.Command, Outcome: component.Outcome(r.Outcome), Reason: last.Reason,
 			Runs: r.Runs, RawTokens: r.RawTokens, OutTokens: r.OutTokens,
 			First: time.UnixMilli(r.FirstTS), Last: time.UnixMilli(r.LastTS),
 		}
@@ -426,7 +426,7 @@ func (l *Ledger) familyOutcomes(ctx context.Context, query component.StatsQuery)
 		Scan(&rows).Error
 	stats := make([]component.Stat, len(rows))
 	for i, r := range rows {
-		stats[i] = component.Stat{Group: r.Family, Family: r.Family, Outcome: r.Outcome, Runs: r.Runs,
+		stats[i] = component.Stat{Group: r.Family, Family: r.Family, Outcome: component.Outcome(r.Outcome), Runs: r.Runs,
 			RawTokens: r.RawTokens, OutTokens: r.OutTokens, First: time.UnixMilli(r.FirstTS), Last: time.UnixMilli(r.LastTS)}
 	}
 	return stats, err

@@ -98,7 +98,7 @@ func rawHeader(text string, partial bool) string {
 func cmdFail(ctx context.Context, args []string) error {
 	var reason string
 	return withLedger(ctx, "fail", args, 1, func(fs *flag.FlagSet) {
-		fs.StringVar(&reason, "reason", component.ReasonManual, "failure `reason`")
+		fs.StringVar(&reason, "reason", string(component.ReasonManual), "failure `reason`")
 	}, func(store *ledger.Ledger, _ *common, args []string) error {
 		key := args[0]
 		if !isKey(key) {
@@ -111,7 +111,7 @@ func cmdFail(ctx context.Context, args []string) error {
 			}
 			key = k
 		}
-		return store.MarkFailure(ctx, key, reason)
+		return store.MarkFailure(ctx, key, component.FailureReason(reason))
 	})
 }
 
@@ -208,7 +208,7 @@ func (opts *gainOptions) query(shared *common) (component.StatsQuery, error) {
 	if opts.all {
 		id = mcptool.Identity{Session: shared.session, Agent: shared.agent, Model: shared.model}
 	}
-	query := component.StatsQuery{By: opts.by, Session: id.Session, Agent: id.Agent, Model: id.Model, Pipelines: splitList(opts.pipeline, ",")}
+	query := component.StatsQuery{By: component.Grouping(opts.by), Session: id.Session, Agent: id.Agent, Model: id.Model, Pipelines: splitList(opts.pipeline, ",")}
 	if opts.since != "" {
 		period, err := parseSince(opts.since)
 		if err != nil {
@@ -283,11 +283,11 @@ func failuresJSON(ctx context.Context, store *ledger.Ledger) error {
 		return err
 	}
 	type failure struct {
-		Key    string    `json:"key"`
-		Count  int       `json:"count"`
-		Last   time.Time `json:"last"`
-		Reason string    `json:"reason"`
-		Raw    int       `json:"raw_tokens"`
+		Key    string                  `json:"key"`
+		Count  int                     `json:"count"`
+		Last   time.Time               `json:"last"`
+		Reason component.FailureReason `json:"reason"`
+		Raw    int                     `json:"raw_tokens"`
 	}
 	out := []failure{}
 	for _, f := range fs {
@@ -452,7 +452,7 @@ func failuresCSV(ctx context.Context, out io.Writer, store *ledger.Ledger) error
 	}
 	rows := [][]string{{"key", "count", "last", "reason", "raw_tokens"}}
 	for _, f := range fs {
-		rows = append(rows, []string{f.Key, fmt.Sprint(f.Count), f.Last.Format(time.RFC3339), f.Reason, fmt.Sprint(f.RawTokens)})
+		rows = append(rows, []string{f.Key, fmt.Sprint(f.Count), f.Last.Format(time.RFC3339), string(f.Reason), fmt.Sprint(f.RawTokens)})
 	}
 	return csv.NewWriter(out).WriteAll(rows)
 }
@@ -488,7 +488,7 @@ func printRefetch(ctx context.Context, out io.Writer, store *ledger.Ledger, quer
 			r = &row{family: s.Family}
 			byFamily[s.Family] = r
 		}
-		switch component.Outcome(s.Outcome) {
+		switch s.Outcome {
 		case component.Optimized:
 			r.runs += s.Runs
 		case component.Rerequested:

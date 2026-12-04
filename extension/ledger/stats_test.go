@@ -70,9 +70,9 @@ func week(moment time.Time) string {
 	return fmt.Sprintf("%d-W%02d", moment.Year(), (moment.YearDay()-1+7-(int(moment.Weekday())+6)%7)/7)
 }
 
-func (m *model) label(row *run, by string) string {
+func (m *model) label(row *run, by component.Grouping) string {
 	t := row.ev.TS.Local()
-	g := map[string]string{
+	g := map[component.Grouping]string{
 		component.ByRoute: row.rt, component.BySession: row.session, component.ByAgent: row.agent,
 		component.ByModel: row.model, component.ByCommand: row.command, component.ByOutcome: string(row.outcome),
 		component.ByPipeline: row.ev.Pipeline, component.ByType: row.ev.Type,
@@ -103,7 +103,7 @@ func (m *model) stats(query component.StatsQuery) []component.Stat {
 		ts := time.UnixMilli(r.ev.TS.UnixMilli())
 		if stepped {
 			for _, st := range r.steps {
-				g := map[string]string{component.ByFamily: st.Family, component.ByOptimizer: st.Optimizer, component.ByDialect: st.Dialect}[query.By]
+				g := map[component.Grouping]string{component.ByFamily: st.Family, component.ByOptimizer: st.Optimizer, component.ByDialect: st.Dialect}[query.By]
 				s := at(cmp.Or(g, "-"))
 				s.Family = max(s.Family, st.Family)
 				s.Runs++
@@ -217,7 +217,7 @@ func randomLedger(t *testing.T, seed uint64, count int) (*Ledger, *model) {
 	return l, m
 }
 
-var allGroupings = []string{
+var allGroupings = []component.Grouping{
 	component.ByRoute, component.BySession, component.ByAgent, component.ByModel, component.ByCommand,
 	component.ByOutcome, component.ByDay, component.ByWeek, component.ByMonth,
 	component.ByFamily, component.ByOptimizer, component.ByDialect, component.ByPipeline, component.ByType,
@@ -248,7 +248,7 @@ func TestStatsMatchModel(t *testing.T) {
 					if err != nil {
 						t.Fatalf("%s/%s: %v", fname, by, err)
 					}
-					diffStats(t, fname+"/"+by, got, m.stats(q))
+					diffStats(t, fname+"/"+string(by), got, m.stats(q))
 				}
 			}
 		})
@@ -265,7 +265,7 @@ func TestStatsTotalsAgree(t *testing.T) {
 		want.RawTokens += s.RawTokens
 		want.OutTokens += s.OutTokens
 	}
-	for _, by := range []string{component.ByRoute, component.BySession, component.ByAgent, component.ByModel,
+	for _, by := range []component.Grouping{component.ByRoute, component.BySession, component.ByAgent, component.ByModel,
 		component.ByCommand, component.ByOutcome, component.ByDay, component.ByWeek, component.ByMonth} {
 		got, err := l.Stats(t.Context(), component.StatsQuery{By: by})
 		if err != nil {
@@ -329,7 +329,7 @@ func TestReasonsMatchModel(t *testing.T) {
 			t.Fatalf("%+v: %d groups, want %d", q, len(got), len(want))
 		}
 		for _, g := range got {
-			w := want[key{g.Group, g.Command, g.Outcome}]
+			w := want[key{g.Group, g.Command, string(g.Outcome)}]
 			if g.Runs != w.Runs || g.RawTokens != w.RawTokens || g.OutTokens != w.OutTokens || g.Reason != w.Reason || g.Failed != w.Failed {
 				t.Errorf("%+v: group %v\n got %+v\nwant %+v", q, g.Group, g, w)
 			}
@@ -398,7 +398,7 @@ func TestStatsHandComputed(t *testing.T) {
 	if err := l.MarkFailure(ctx, "b", component.ReasonRawRequested); err != nil {
 		t.Fatal(err)
 	}
-	by := func(group string) map[string]component.Stat {
+	by := func(group component.Grouping) map[string]component.Stat {
 		t.Helper()
 		got, err := l.Stats(ctx, component.StatsQuery{By: group})
 		if err != nil {
@@ -551,9 +551,9 @@ func TestResetMatchesModel(t *testing.T) {
 		t.Fatalf("reset %d, %v; want %d", n, err, want)
 	}
 	m.runs = slices.DeleteFunc(m.runs, func(row *run) bool { return row.session == "s1" && row.agent == "a1" })
-	for _, by := range []string{component.ByOutcome, component.ByOptimizer} {
+	for _, by := range []component.Grouping{component.ByOutcome, component.ByOptimizer} {
 		got, _ := l.Stats(t.Context(), component.StatsQuery{By: by})
-		diffStats(t, "after reset/"+by, got, m.stats(component.StatsQuery{By: by}))
+		diffStats(t, "after reset/"+string(by), got, m.stats(component.StatsQuery{By: by}))
 	}
 	var orphans int64
 	l.db.Table("steps").Where("event_id NOT IN (SELECT id FROM events)").Count(&orphans)
@@ -612,7 +612,7 @@ func TestRollupKeepsTotals(t *testing.T) {
 					if err != nil {
 						t.Fatalf("%s/%s: %v", fname, by, err)
 					}
-					diffStats(t, fname+"/"+by, got, m.stats(q))
+					diffStats(t, fname+"/"+string(by), got, m.stats(q))
 				}
 			}
 			live := &model{}
@@ -702,7 +702,7 @@ func TestStatsByFamilyOutcome(t *testing.T) {
 	}
 	runs := map[string]int{}
 	for _, s := range got {
-		runs[s.Family+" "+s.Outcome] = s.Runs
+		runs[s.Family+" "+string(s.Outcome)] = s.Runs
 	}
 	want := map[string]int{
 		"test optimized": 1, "test rerequested": 1,

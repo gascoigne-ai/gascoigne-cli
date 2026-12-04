@@ -45,7 +45,7 @@ func (l *ledger) GetRaw(_ context.Context, id string) (string, *payload.Payload,
 	return "url:x", payload.New(payload.ToolResult, "original"), nil
 }
 
-func (l *ledger) MarkFailure(_ context.Context, key, _ string) error {
+func (l *ledger) MarkFailure(_ context.Context, key string, _ component.FailureReason) error {
 	l.failed = append(l.failed, key)
 	return nil
 }

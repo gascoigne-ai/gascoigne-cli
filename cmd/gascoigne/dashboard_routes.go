@@ -93,10 +93,10 @@ func ledgerHandlers(mux *http.ServeMux, store *ledger.Ledger) {
 	mux.HandleFunc("GET /api/failures", func(writer http.ResponseWriter, request *http.Request) {
 		failures, err := store.FailureList(request.Context())
 		type failure struct {
-			Key    string    `json:"key"`
-			Count  int       `json:"count"`
-			Last   time.Time `json:"last"`
-			Reason string    `json:"reason"`
+			Key    string                  `json:"key"`
+			Count  int                     `json:"count"`
+			Last   time.Time               `json:"last"`
+			Reason component.FailureReason `json:"reason"`
 		}
 		out := make([]failure, len(failures))
 		for i, entry := range failures {

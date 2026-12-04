@@ -40,7 +40,7 @@ type Pricing struct {
 
 // BuildCosts prices the savings of the runs matching filter, per agent and
 // model; runs without a model are priced as the agent's default model.
-func BuildCosts(ctx context.Context, ledger component.Ledger, filter component.StatsQuery, pricing cost.Context) (Costs, error) {
+func BuildCosts(ctx context.Context, source component.StatsSource, filter component.StatsQuery, pricing cost.Context) (Costs, error) {
 	out := Costs{Billing: cost.BillingAPI, Savings: []cost.Saving{}, Rereads: pricing.Rereads, Pricing: Pricing{
 		Basis:   "estimate from the providers' official list prices (standard tier, short context); discounts, batch and priority tiers, and your plan are not applied",
 		Checked: cost.PricesChecked,
@@ -51,7 +51,7 @@ func BuildCosts(ctx context.Context, ledger component.Ledger, filter component.S
 		out.Pricing = Pricing{Basis: "not shown: billing is set to a flat plan, so tokens saved are not turned into dollars (gascoigne pricing set -billing api)"}
 		return out, nil
 	}
-	saved, err := out.collectSaved(ctx, ledger, filter)
+	saved, err := out.collectSaved(ctx, source, filter)
 	if err != nil {
 		return out, err
 	}
@@ -68,10 +68,10 @@ type savedKey [2]string
 
 // collectSaved sums the tokens saved per model over every agent billed per
 // token, noting the agents on a plan and the models without a price.
-func (out *Costs) collectSaved(ctx context.Context, ledger component.Ledger, filter component.StatsQuery) (map[savedKey]int, error) {
+func (out *Costs) collectSaved(ctx context.Context, source component.StatsSource, filter component.StatsQuery) (map[savedKey]int, error) {
 	agentQuery := filter
 	agentQuery.By = component.ByAgent
-	agents, err := ledger.Stats(ctx, agentQuery)
+	agents, err := source.Stats(ctx, agentQuery)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (out *Costs) collectSaved(ctx context.Context, ledger component.Ledger, fil
 			out.SubscriptionAgents = append(out.SubscriptionAgents, agent.Group)
 			continue // a plan bills nothing per token
 		}
-		models, err := ledger.Stats(ctx, modelQuery)
+		models, err := source.Stats(ctx, modelQuery)
 		if err != nil {
 			return nil, err
 		}

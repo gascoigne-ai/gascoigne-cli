@@ -181,7 +181,7 @@ func (pl *Pipeline) keepIfWorthIt(ctx context.Context, data, orig *payload.Paylo
 	return data
 }
 
-func (pl *Pipeline) markFailure(ctx context.Context, key, reason string) {
+func (pl *Pipeline) markFailure(ctx context.Context, key string, reason component.FailureReason) {
 	if key == "" || pl.svc.ledger == nil {
 		return
 	}

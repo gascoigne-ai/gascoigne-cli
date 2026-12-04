@@ -48,7 +48,7 @@ func seeded(tb testing.TB, count int) *Ledger {
 	return l
 }
 
-func totals(tb testing.TB, ledger *Ledger, by string) (runs, raw, out int) {
+func totals(tb testing.TB, ledger *Ledger, by component.Grouping) (runs, raw, out int) {
 	tb.Helper()
 	stats, err := ledger.Stats(tb.Context(), component.StatsQuery{By: by})
 	if err != nil {
@@ -67,7 +67,7 @@ func TestRollupAtScale(t *testing.T) {
 	}
 	l := seeded(t, benchEvents)
 	var before [3][3]int
-	groupings := []string{component.ByDay, component.ByMonth, component.ByCommand, component.ByOptimizer}
+	groupings := []component.Grouping{component.ByDay, component.ByMonth, component.ByCommand, component.ByOptimizer}
 	for i, by := range groupings[:3] {
 		before[i][0], before[i][1], before[i][2] = totals(t, l, by)
 	}
@@ -110,7 +110,7 @@ func BenchmarkStats(b *testing.B) {
 				b.Fatal(err)
 			}
 		}
-		for _, by := range []string{component.ByDay, component.ByMonth, component.ByCommand, component.ByAgent, component.ByOptimizer, component.ByDialect, component.BySession} {
+		for _, by := range []component.Grouping{component.ByDay, component.ByMonth, component.ByCommand, component.ByAgent, component.ByOptimizer, component.ByDialect, component.BySession} {
 			b.Run(fmt.Sprintf("rolled=%v/%s", rolled, by), func(b *testing.B) {
 				for b.Loop() {
 					if _, err := l.Stats(b.Context(), component.StatsQuery{By: by}); err != nil {

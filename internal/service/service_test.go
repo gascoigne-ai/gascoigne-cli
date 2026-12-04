@@ -323,7 +323,7 @@ func TestReasonsRecorded(t *testing.T) {
 	}
 	reasons := map[string]string{}
 	for _, st := range got {
-		reasons[st.Outcome+"/"+st.Group] = st.Reason
+		reasons[string(st.Outcome)+"/"+st.Group] = st.Reason
 	}
 	for key, want := range map[string]string{
 		"error/boom":       "boom",

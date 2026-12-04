@@ -38,17 +38,17 @@ type Overview struct {
 }
 
 // BuildOverview gathers the overview that the stats tool shows for what filter selects.
-func BuildOverview(ctx context.Context, ledger component.Ledger, filter component.StatsQuery) (Overview, error) {
+func BuildOverview(ctx context.Context, source component.StatsSource, filter component.StatsQuery) (Overview, error) {
 	o := Overview{Session: filter.Session, Filter: filter}
-	if err := o.fillGroups(ctx, ledger, filter); err != nil {
+	if err := o.fillGroups(ctx, source, filter); err != nil {
 		return o, err
 	}
-	costs, err := BuildCosts(ctx, ledger, filter, cost.AgentContext)
+	costs, err := BuildCosts(ctx, source, filter, cost.AgentContext)
 	if err != nil {
 		return o, err
 	}
 	o.Cost = costs
-	if err := o.fillSkipped(ctx, ledger, filter); err != nil {
+	if err := o.fillSkipped(ctx, source, filter); err != nil {
 		return o, err
 	}
 	o.Estimates = estimates(o)
@@ -56,9 +56,9 @@ func BuildOverview(ctx context.Context, ledger component.Ledger, filter componen
 }
 
 // fillGroups reads one grouped report per overview section; the command one gives the total.
-func (o *Overview) fillGroups(ctx context.Context, ledger component.Ledger, filter component.StatsQuery) error {
+func (o *Overview) fillGroups(ctx context.Context, source component.StatsSource, filter component.StatsQuery) error {
 	for _, part := range []struct {
-		by  string
+		by  component.Grouping
 		out *[]StatsJSON
 	}{
 		{component.ByOutcome, &o.Outcomes},
@@ -78,7 +78,7 @@ func (o *Overview) fillGroups(ctx context.Context, ledger component.Ledger, filt
 		if part.by == component.ByDay {
 			q.By = chartBucket(time.Since(q.Since))
 		}
-		stats, err := ledger.Stats(ctx, q)
+		stats, err := source.Stats(ctx, q)
 		if err != nil {
 			return err
 		}
@@ -95,10 +95,10 @@ func (o *Overview) fillGroups(ctx context.Context, ledger component.Ledger, filt
 }
 
 // fillSkipped sorts the runs not optimized into skipped, failed and unchanged.
-func (o *Overview) fillSkipped(ctx context.Context, ledger component.Ledger, filter component.StatsQuery) error {
+func (o *Overview) fillSkipped(ctx context.Context, source component.StatsSource, filter component.StatsQuery) error {
 	rq := filter
 	rq.By = component.ByReason
-	reasons, err := ledger.Stats(ctx, rq)
+	reasons, err := source.Stats(ctx, rq)
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func (o *Overview) fillSkipped(ctx context.Context, ledger component.Ledger, fil
 			typ, _, _ := strings.Cut(s.Group, "/")
 			j.Reason = SkipReason(typ) // recorded before reasons were
 		}
-		switch component.Outcome(s.Outcome) {
+		switch s.Outcome {
 		case component.Bypassed:
 			o.Skipped = append(o.Skipped, j)
 		case component.Failed:
@@ -241,7 +241,7 @@ func Named(rows []StatsJSON) []StatsJSON {
 // its bars stay readable: longest span first-fit, ordered shortest to longest.
 var chartBuckets = []struct {
 	upTo time.Duration
-	by   string
+	by   component.Grouping
 }{
 	{32 * 24 * time.Hour, component.ByDay},
 	{190 * 24 * time.Hour, component.ByWeek},
@@ -249,7 +249,7 @@ var chartBuckets = []struct {
 }
 
 // chartBucket is the grouping for a trend chart over the last span.
-func chartBucket(span time.Duration) string {
+func chartBucket(span time.Duration) component.Grouping {
 	for _, b := range chartBuckets {
 		if span <= b.upTo {
 			return b.by

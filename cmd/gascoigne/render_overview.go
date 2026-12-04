@@ -233,7 +233,7 @@ func (p painter) savingsTable(writer io.Writer, title, name string, rows []mcpto
 		header = append(header, " family")
 	}
 	runs := "runs"
-	if family || name == component.ByFamily || name == component.ByDialect {
+	if family || name == string(component.ByFamily) || name == string(component.ByDialect) {
 		runs = "steps" // optimizer groupings count steps, not runs
 	}
 	header = append(header, runs, "in", "out", "saved", "saved %", " share")

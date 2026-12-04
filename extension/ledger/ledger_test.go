@@ -541,7 +541,7 @@ func TestMigrateRerequested(t *testing.T) {
 	if err := l.db.Exec("UPDATE events SET outcome = 'optimized' WHERE outcome = 'rerequested'").Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := l.db.Create(&failure{Key: "fetched", Count: 1, LastTS: time.Now().UnixMilli(), Reason: component.ReasonRawRequested}).Error; err != nil {
+	if err := l.db.Create(&failure{Key: "fetched", Count: 1, LastTS: time.Now().UnixMilli(), Reason: string(component.ReasonRawRequested)}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := l.db.Exec("PRAGMA user_version = 1").Error; err != nil {

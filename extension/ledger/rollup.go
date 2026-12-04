@@ -83,7 +83,7 @@ func (l *Ledger) rolledStats(ctx context.Context, query component.StatsQuery) ([
 		min(first_ts) AS first_ts, max(last_ts) AS last_ts`
 	switch by := cmp.Or(query.By, component.ByRoute); by {
 	case component.ByRoute, component.ByAgent, component.ByModel, component.ByCommand, component.ByOutcome:
-		group = by
+		group = string(by)
 	case component.ByDay:
 		group = "day"
 	case component.ByWeek:
@@ -91,7 +91,7 @@ func (l *Ledger) rolledStats(ctx context.Context, query component.StatsQuery) ([
 	case component.ByMonth:
 		group = "strftime('%Y-%m', day)"
 	case component.ByFamily, component.ByOptimizer, component.ByDialect:
-		table, group = "daily_step_stats", by
+		table, group = "daily_step_stats", string(by)
 		sel = `max(family) AS family, sum(runs) AS runs, sum(runs) AS optimized, 0 AS failed, sum(raw_tokens) AS raw_tokens,
 			sum(out_tokens) AS out_tokens, min(first_ts) AS first_ts, max(last_ts) AS last_ts`
 	default:

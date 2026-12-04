@@ -26,7 +26,7 @@ flowchart LR
 | router | core, `router.Config` | first matching route picks the optimizer chain, else `default` |
 | optimizer | `Optimize(ctx, p) error` | rewrite the payload in place, deterministically |
 | exporter | `Export(ctx, p) error` | write or forward the result |
-| extension | lifecycle only | shared services; `ledger` implements `component.Ledger` |
+| extension | lifecycle only | shared services; `ledger` implements `component.Ledger` (reports take only its `component.StatsSource`, see `ledger.md`) |
 
 - Every component embeds the lifecycle `Start(ctx, Host)` / `Shutdown(ctx)` (`component.Nop` for none).
 - Start order: extensions → exporters → optimizers → filters → receivers. Shutdown is reversed.

@@ -61,27 +61,32 @@ type Step struct {
 	OutTokens int    // after the step
 }
 
+// FailureReason says why a source was marked as failing. The set is open:
+// "gascoigne fail -reason" takes free text and ledgers keep whatever was
+// written, so the constants name only the reasons code acts on or sets.
+type FailureReason string
+
 // Failure reasons.
 const (
-	ReasonError        = "error"
-	ReasonRawRequested = "raw_requested"
-	ReasonManual       = "manual"
+	ReasonError        FailureReason = "error"
+	ReasonRawRequested FailureReason = "raw_requested"
+	ReasonManual       FailureReason = "manual"
 )
 
 // FailureInfo summarizes a source's failure history.
 type FailureInfo struct {
 	Count  int
-	Reason string
+	Reason FailureReason
 	Last   time.Time
 }
 
 // Stat aggregates events (or optimizer steps) of one group.
 type Stat struct {
 	Group     string
-	Family    string // optimizer family, for ByOptimizer
-	Command   string // for ByReason
-	Outcome   string // for ByReason
-	Reason    string // latest reason, for ByReason
+	Family    string  // optimizer family, for ByOptimizer
+	Command   string  // for ByReason
+	Outcome   Outcome // for ByReason and ByFamilyOutcome
+	Reason    string  // latest reason, for ByReason
 	Runs      int
 	Optimized int
 	Failed    int
@@ -91,35 +96,39 @@ type Stat struct {
 	Last      time.Time
 }
 
+// Grouping names what Stats totals by. Raw input becomes a Grouping by
+// conversion at the boundary; a ledger refuses one it does not know when asked.
+type Grouping string
+
 // Stats groupings.
 const (
-	ByRoute     = "route"
-	BySession   = "session"
-	ByFamily    = "family"    // optimizer family, from steps
-	ByOptimizer = "optimizer" // single optimizer, from steps
-	ByDialect   = "dialect"   // content type the optimizers changed, from steps
-	ByCommand   = "command"
-	ByOutcome   = "outcome" // optimized, unchanged, bypassed, rerequested, error
+	ByRoute     Grouping = "route"
+	BySession   Grouping = "session"
+	ByFamily    Grouping = "family"    // optimizer family, from steps
+	ByOptimizer Grouping = "optimizer" // single optimizer, from steps
+	ByDialect   Grouping = "dialect"   // content type the optimizers changed, from steps
+	ByCommand   Grouping = "command"
+	ByOutcome   Grouping = "outcome" // optimized, unchanged, bypassed, rerequested, error
 	// ByFamilyOutcome counts runs per optimizer family and outcome, from steps
 	// (Stat.Family and Stat.Outcome): how often a family's results were
 	// fetched raw afterwards. Live events only.
-	ByFamilyOutcome = "family_outcome"
-	ByAgent         = "agent"
-	ByModel         = "model"
-	ByDay           = "day"   // local time, YYYY-MM-DD
-	ByWeek          = "week"  // ISO-like YYYY-Www (weeks start Monday)
-	ByMonth         = "month" // YYYY-MM
+	ByFamilyOutcome Grouping = "family_outcome"
+	ByAgent         Grouping = "agent"
+	ByModel         Grouping = "model"
+	ByDay           Grouping = "day"   // local time, YYYY-MM-DD
+	ByWeek          Grouping = "week"  // ISO-like YYYY-Www (weeks start Monday)
+	ByMonth         Grouping = "month" // YYYY-MM
 	// ByReason groups runs that were not optimized by outcome, filter (or
 	// optimizer for errors) and command, with the latest reason.
-	ByReason   = "reason"
-	ByPipeline = "pipeline" // pipeline the run went through (exec, hook, mcp, proxy, ...)
-	ByType     = "type"     // content type detected before optimizing
+	ByReason   Grouping = "reason"
+	ByPipeline Grouping = "pipeline" // pipeline the run went through (exec, hook, mcp, proxy, ...)
+	ByType     Grouping = "type"     // content type detected before optimizing
 )
 
 // StatsQuery selects what Stats aggregates.
 type StatsQuery struct {
-	By      string // ByRoute when empty
-	Session string // filters; empty = all
+	By      Grouping // ByRoute when empty
+	Session string   // filters; empty = all
 	Agent   string
 	Model   string
 	// Pipelines keeps runs of these pipelines; empty = all.
@@ -134,17 +143,22 @@ func (q StatsQuery) Chronological() bool {
 
 func (s Stat) Saved() int { return s.RawTokens - s.OutTokens }
 
+// StatsSource is the read side of a ledger that reports need.
+type StatsSource interface {
+	// Stats aggregates recorded events, biggest savings first.
+	Stats(ctx context.Context, query StatsQuery) ([]Stat, error)
+}
+
 // Ledger is the extension contract the service relies on to keep originals
 // retrievable and to learn which sources optimize badly.
 type Ledger interface {
 	SaveRaw(ctx context.Context, key string, data *payload.Payload) (id string, err error)
 	GetRaw(ctx context.Context, id string) (key string, p *payload.Payload, err error)
 	Record(ctx context.Context, ev Event) error
-	MarkFailure(ctx context.Context, key, reason string) error
+	MarkFailure(ctx context.Context, key string, reason FailureReason) error
 	// Failures reports how often key optimized badly; zero Count when never.
 	Failures(ctx context.Context, key string) (FailureInfo, error)
-	// Stats aggregates recorded events, biggest savings first.
-	Stats(ctx context.Context, query StatsQuery) ([]Stat, error)
+	StatsSource
 }
 
 // OutputHistory is implemented by ledgers that keep optimized outputs: what

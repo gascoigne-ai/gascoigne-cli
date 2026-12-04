@@ -106,7 +106,7 @@ func TestChartBucket(t *testing.T) {
 	day := 24 * time.Hour
 	for _, tt := range []struct {
 		span time.Duration
-		want string
+		want component.Grouping
 	}{
 		{7 * day, component.ByDay}, {29 * day, component.ByDay}, {32 * day, component.ByDay},
 		{33 * day, component.ByWeek}, {180 * day, component.ByWeek},

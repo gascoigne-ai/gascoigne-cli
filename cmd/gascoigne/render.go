@@ -176,6 +176,6 @@ func (p painter) renderStats(writer io.Writer, query component.StatsQuery, stats
 		return
 	}
 	shown, more := view.rows(r.Groups)
-	p.savingsTable(writer, r.By, r.By, append(shown, r.Total), r.Total.Saved, r.By == component.ByOptimizer)
+	p.savingsTable(writer, r.By, r.By, append(shown, r.Total), r.Total.Saved, r.By == string(component.ByOptimizer))
 	p.more(writer, more, true)
 }

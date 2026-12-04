@@ -15,17 +15,17 @@ var ErrNoLedger = errors.New("engine has no ledger")
 
 // Groupings StatsQuery.By accepts; empty means GroupRoute.
 const (
-	GroupRoute     = component.ByRoute
-	GroupSession   = component.BySession
-	GroupFamily    = component.ByFamily
-	GroupOptimizer = component.ByOptimizer
-	GroupCommand   = component.ByCommand
-	GroupOutcome   = component.ByOutcome
-	GroupAgent     = component.ByAgent
-	GroupModel     = component.ByModel
-	GroupDay       = component.ByDay
-	GroupWeek      = component.ByWeek
-	GroupMonth     = component.ByMonth
+	GroupRoute     = string(component.ByRoute)
+	GroupSession   = string(component.BySession)
+	GroupFamily    = string(component.ByFamily)
+	GroupOptimizer = string(component.ByOptimizer)
+	GroupCommand   = string(component.ByCommand)
+	GroupOutcome   = string(component.ByOutcome)
+	GroupAgent     = string(component.ByAgent)
+	GroupModel     = string(component.ByModel)
+	GroupDay       = string(component.ByDay)
+	GroupWeek      = string(component.ByWeek)
+	GroupMonth     = string(component.ByMonth)
 )
 
 var groupings = map[string]bool{
@@ -89,7 +89,7 @@ func StatsOf(ctx context.Context, led *ledger.Ledger, query StatsQuery) ([]Stat,
 }
 
 func (q StatsQuery) component() component.StatsQuery {
-	return component.StatsQuery{By: q.By, Session: q.Session, Agent: q.Agent, Model: q.Model, Since: q.Since}
+	return component.StatsQuery{By: component.Grouping(q.By), Session: q.Session, Agent: q.Agent, Model: q.Model, Since: q.Since}
 }
 
 // DefaultRecentLimit and MaxRecentLimit bound Recent.

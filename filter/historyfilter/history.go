@@ -103,16 +103,16 @@ func (f *Filter) rawHeavyFamilies(ctx context.Context) (map[string]bool, error) 
 	if err != nil {
 		return nil, fmt.Errorf("family stats: %w", err)
 	}
-	runs := map[string]map[string]int{}
+	runs := map[string]map[component.Outcome]int{}
 	for _, s := range stats {
 		if runs[s.Family] == nil {
-			runs[s.Family] = map[string]int{}
+			runs[s.Family] = map[component.Outcome]int{}
 		}
 		runs[s.Family][s.Outcome] += s.Runs
 	}
 	f.gentleFs = map[string]bool{}
 	for fam, by := range runs {
-		raw, all := by[string(component.Rerequested)], by[string(component.Optimized)]+by[string(component.Rerequested)]
+		raw, all := by[component.Rerequested], by[component.Optimized]+by[component.Rerequested]
 		if all >= f.cfg.FamilyMinRuns && float64(raw) >= f.cfg.FamilyRerequestRate*float64(all) {
 			f.gentleFs[fam] = true
 		}

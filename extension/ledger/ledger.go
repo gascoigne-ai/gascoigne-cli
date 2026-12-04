@@ -370,8 +370,8 @@ func (l *Ledger) recover(db *gorm.DB, key string) error {
 
 // MarkFailure counts one more failure for key. The history filter reads the count
 // back with Failures.
-func (l *Ledger) MarkFailure(ctx context.Context, key, reason string) error {
-	f := failure{Key: storedKey(key), Count: 1, LastTS: time.Now().UnixMilli(), Reason: reason}
+func (l *Ledger) MarkFailure(ctx context.Context, key string, reason component.FailureReason) error {
+	f := failure{Key: storedKey(key), Count: 1, LastTS: time.Now().UnixMilli(), Reason: string(reason)}
 	if reason == component.ReasonRawRequested {
 		if err := markRerequested(l.db.WithContext(ctx), f.Key, f.LastTS, nil); err != nil {
 			return err
@@ -383,7 +383,7 @@ func (l *Ledger) MarkFailure(ctx context.Context, key, reason string) error {
 			"count":   gorm.Expr("count + 1"),
 			"ok":      0,
 			"last_ts": f.LastTS,
-			"reason":  reason,
+			"reason":  f.Reason,
 		}),
 	}).Create(&f).Error
 }
@@ -395,7 +395,7 @@ func (l *Ledger) Failures(ctx context.Context, key string) (component.FailureInf
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return component.FailureInfo{}, nil
 	}
-	return component.FailureInfo{Count: f.Count, Reason: f.Reason, Last: time.UnixMilli(f.LastTS)}, err
+	return component.FailureInfo{Count: f.Count, Reason: component.FailureReason(f.Reason), Last: time.UnixMilli(f.LastTS)}, err
 }
 
 // Forget clears failure history for key, re-enabling optimization.

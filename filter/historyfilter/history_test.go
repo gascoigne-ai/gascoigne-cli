@@ -30,7 +30,7 @@ func (h host) Extension(id component.ID) (component.Component, bool) {
 	return c, ok
 }
 
-func fail(count int, reason string, ago time.Duration) component.FailureInfo {
+func fail(count int, reason component.FailureReason, ago time.Duration) component.FailureInfo {
 	return component.FailureInfo{Count: count, Reason: reason, Last: time.Now().Add(-ago)}
 }
 
@@ -146,7 +146,7 @@ func (l fakeLedger) Stats(_ context.Context, query component.StatsQuery) ([]comp
 	return l.stats, nil
 }
 
-func famStat(family, outcome string, runs int) component.Stat {
+func famStat(family string, outcome component.Outcome, runs int) component.Stat {
 	return component.Stat{Group: family, Family: family, Outcome: outcome, Runs: runs}
 }
 

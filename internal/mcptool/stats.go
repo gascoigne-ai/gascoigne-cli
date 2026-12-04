@@ -39,7 +39,7 @@ type StatsJSON struct {
 
 // Report builds the JSON form of stats, with totals.
 func Report(query component.StatsQuery, stats []component.Stat) StatsReport {
-	r := StatsReport{By: cmp.Or(query.By, component.ByRoute), Session: query.Session, Groups: []StatsJSON{}}
+	r := StatsReport{By: string(cmp.Or(query.By, component.ByRoute)), Session: query.Session, Groups: []StatsJSON{}}
 	total := component.Stat{Group: "total"}
 	for _, s := range stats {
 		j := statJSON(s)
@@ -56,7 +56,7 @@ func statJSON(stat component.Stat) StatsJSON {
 	if stat.RawTokens > 0 {
 		pct = math.Round(1000*float64(stat.Saved())/float64(stat.RawTokens)) / 10
 	}
-	return StatsJSON{Group: stat.Group, Family: stat.Family, Command: stat.Command, Outcome: stat.Outcome, Reason: stat.Reason, Runs: stat.Runs, Optimized: stat.Optimized, Failed: stat.Failed,
+	return StatsJSON{Group: stat.Group, Family: stat.Family, Command: stat.Command, Outcome: string(stat.Outcome), Reason: stat.Reason, Runs: stat.Runs, Optimized: stat.Optimized, Failed: stat.Failed,
 		RawTokens: stat.RawTokens, OutTokens: stat.OutTokens, Saved: stat.Saved(), SavedPct: pct}
 }
 
@@ -70,7 +70,7 @@ func add(total, stat component.Stat) component.Stat {
 }
 
 // statsTable renders stats with a total row.
-func statsTable(by string, stats []component.Stat) string {
+func statsTable(by component.Grouping, stats []component.Stat) string {
 	by = cmp.Or(by, component.ByRoute)
 	steps := by == component.ByFamily || by == component.ByOptimizer || by == component.ByDialect
 	var b strings.Builder
