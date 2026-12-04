@@ -1,7 +1,7 @@
 status: todo
 kind: feature
 commit: refactor(web): one web optimizer with a dialect table
-scope: optimizer/**,internal/registry/**,configs/**,testdata/eval/**,.harness/architecture/**
+scope: optimizer/**,internal/registry/**,configs/**,testdata/eval/**,.harness/architecture/**,cmd/gascoigne/**,inproc/**,docs/**,examples/**,CHANGELOG.md,.harness/backlog.md,.harness/decisions.md,.harness/architecture.md
 depends_on: 032-modern-go-sweep
 
 # One engine for the web family
