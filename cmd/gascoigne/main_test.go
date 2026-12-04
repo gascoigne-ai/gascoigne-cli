@@ -12,7 +12,7 @@ import (
 // which refreshed the real ~/.config/gascoigne/config.yaml when its template was stale.
 // A test that forgets sandbox(t) must still never reach real user state.
 func TestMainKeepsTestsOffRealHome(t *testing.T) {
-	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"} {
 		value := os.Getenv(name)
 		if !strings.HasPrefix(value, os.TempDir()) {
 			t.Errorf("%s = %q, want a path under %s", name, value, os.TempDir())
@@ -32,6 +32,7 @@ func TestMain(suite *testing.M) {
 	os.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	os.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 	os.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
+	os.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 	code := suite.Run()
 	os.RemoveAll(home)
 	os.Exit(code)

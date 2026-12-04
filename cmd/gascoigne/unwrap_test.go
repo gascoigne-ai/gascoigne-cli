@@ -8,19 +8,30 @@ import (
 	"testing"
 )
 
-// sandbox gives a test its own home, cache and project dir, and hides agent CLIs.
+// sandbox gives a test its own home, cache, data and project dir, and hides agent CLIs.
 func sandbox(t *testing.T) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 	t.Setenv("CODEX_HOME", "")
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("GASCOIGNE_PROXY", "off")         // never spawn the test binary as a proxy
 	t.Setenv("GASCOIGNE_RELEASE_CHECK", "off") // never reach the website from a test
 	t.Setenv("PATH", "")
 	t.Chdir(t.TempDir())
 	return home
+}
+
+// A bug: sandbox left XDG_DATA_HOME alone, so test events landed in the developer's real
+// ledger, and make check failed on a read-only data dir.
+func TestSandboxRedirectsDataHome(t *testing.T) {
+	home := sandbox(t)
+	value := os.Getenv("XDG_DATA_HOME")
+	if !strings.HasPrefix(value, home+string(filepath.Separator)) {
+		t.Errorf("XDG_DATA_HOME = %q, want a path under %s", value, home)
+	}
 }
 
 func write(t *testing.T, file, content string) {
