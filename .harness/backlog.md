@@ -109,7 +109,8 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
     Retry when an A/B budget exists, cheapest first.
   - Cold-cache history diet [17]: shrink old tool results only on requests whose prefix is rewritten
     anyway (after the TTL, compaction, or a changed system prompt or tool set); warm requests stay
-    byte-identical. Measure cold vs warm cost with `replay`.
+    byte-identical. Measure cold vs warm cost with `replay`. Share and upper bound: see "Cold-cache history
+    share" under Measured.
   - Stronger default truncation [16]: `truncate.max_tokens` 10000 to 4000 where the hint reads the rest.
   - Read line numbers on every 5th line in the proxy [12]: risky for edits, needs an edit-task A/B.
   - `max_image_pixels` on by default [17]: measure on sessions with browser tools.
@@ -157,7 +158,9 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   the transcript: 9 requests where the context shrank slightly and nothing was read ($12: older content removed
   or rewritten, which looks like Claude Code's own context management; $20 of the above), 1 model switch, the rest unexplained.
   Requests above 400k tokens of context were 42% of the cost. Naming a system prompt or tool-set divergence needs
-  request bodies: record the first differing part per proxied request in the LLM proxy (open idea).
+  request bodies: record the first differing part per proxied request in the LLM proxy (open idea). The report
+  reads top-level usage, which advisor calls inflate (see "Cold-cache history share"); whether this data had any
+  is unknown.
 
 - Guide line "issue independent tool calls together in one turn" (2026-10-12, registration 3): added to the
   full guide without an A/B. Observation to make after two weeks of real use: requests per day per agent before and
@@ -248,6 +251,43 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   directories cleared 20 tokens, and no real in-scope capture was found. Retry only with a real capture
   holding a large embedded object with long strings, hashes or empty fields that can move the total.
 
+- Cold-cache history share (2026-12-04, one machine, last 30 days, read-only over Claude Code transcripts, no API
+  calls; 653 transcript files, 645 with requests: 118 main with 9172 requests at a mostly 1-hour TTL, 527
+  `subagents/` files with 12886 requests at a mostly 5-minute TTL; $991 at list prices, $153 of it advisor calls).
+  Method: requests deduped by message id; a miss is `rewrites()`'s rule (read short of the previous context by
+  max(2000, 5%)); a TTL miss is a miss after a gap, from send to send, longer than the TTL of the last cache
+  write; compaction is a `compact_boundary` or `rewrites()`'s context drop. Context is rebuilt from the file up
+  to each request (reset at a boundary, preserved messages kept). Foldable = all earlier `tool_use` inputs plus
+  tool results already sent once, at 3.14 characters per o200k token times the model's factor in `internal/cost`
+  (all message text so estimated is 0.94 of main and 0.96 of subagent context above each file's smallest).
+  - TTL misses: main 33 requests (0.36%, 22 files), share of context weighted by size 45% (`tool_use` 20%, old
+    results 25%; per file p10/50/90 15/36/58%). Subagents 21 (0.17%, 15 files), 71% (16% and 55%; per file
+    35/60/79%). Counting the newest results too changes either by under 0.2 points. The other 608 files with
+    requests have no TTL miss.
+  - Compaction: main 11 requests counted (18 boundaries in the files), subagents none; foldable share 0 (little
+    besides the summary survives).
+  - Rewrite cost (written again at write minus read price, capped at the request's context): main $21.7 (6.6%:
+    TTL $16.6, compaction $2.7, other misses $2.4), subagents $26.2 (4.0%, all TTL). Share x rewrite cost, per
+    request: main $7.6 (2.3%), subagents $19.7 (3.0%), together $27 (2.8%).
+  - That is not the whole bound: folded blocks must stay folded, which also saves their cache writes in full and
+    their later reads. Upper bound with every foldable block removed whole at TTL and compaction misses, until the
+    next compaction or the end of the file: main $23.5 (7.1%: $9.0 at the cold request, $13.4 later, $1.1 advisor
+    input), subagents $28.3 (4.3%: $20.4, $5.4, $2.5), together $52 a month (5.2%). Folding at the 3 other main
+    misses too: $56 (5.6%). A real fold keeps stubs and recent results, so it saves less.
+  - Advisor calls distort `gascoigne context`: their requests report top-level usage summed over two `message`
+    entries of `usage.iterations`, about twice the context, so the next request looks like a compaction. Reading
+    top-level usage, this script found 17% rewrite cost on the same files ($146 of $838, advisor calls not
+    priced) against $48 corrected. Unknown: how much of the 2026-10-12 figure (16%)
+    this explains (no transcripts from then remain).
+  - Limits: transcripts, not wire bodies (21 subagent requests held more foldable text than their context and
+    were capped at 100%, so something was cleared before sending); thinking and 339 images not counted; the
+    summarizing request of a compaction is not seen; 5 subagent requests read the cache despite a gap over the
+    TTL, where a proxy going by time alone would bust it (not subtracted). Codex and other agents unmeasured. Main
+    conversations had 325 gaps over 5 minutes (3.6% of requests); their cost at a 5-minute TTL was not simulated.
+  - Not built. Before a build: the proxy has no session id; a result shrunk on a cold request must stay
+    byte-identical on every warm request after it; an in-memory LRU does not guarantee that across a restart.
+    Retry with `replay` on the transcripts with TTL misses, with a real fold in place of whole removal.
+
 ## Tried and dropped
 Measured; don't retry without new data.
 - Truncate budget 5000 instead of 10000 (2026-11-18): `gascoigne replay -sessions 25` with
@@ -264,7 +304,8 @@ Measured; don't retry without new data.
 - Replacing stale/superseded file reads in the proxy: reads are ~4% of context and the 1h
   prompt-cache TTL leaves ~0.2% of requests cold, so rewriting on a cold cache saves ~0.2% of
   input cost; on warm requests it busts the cache. Unedited re-reads are ~0 (proxy fold covers
-  them). Re-measure for 5-minute-TTL agents (codex).
+  them). Re-measured 2026-12-04 on 5-minute-TTL Claude Code subagents (see "Cold-cache history share");
+  codex is still unmeasured.
 - Model-based rewriting of prior reasoning: nondeterministic or lossy; signed thinking blocks
   cannot change. (Extractive prose compression with a local model is the opt-in `prose` optimizer:
   lossy, original kept in the ledger, off in the default chain and the eval.)
