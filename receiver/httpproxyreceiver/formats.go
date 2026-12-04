@@ -70,7 +70,7 @@ func replaceContent(ctx context.Context, receiver *Receiver, toolCall call, cont
 
 // shortenBlock downscales an image block or shortens a text block in place; true when it changed.
 func shortenBlock(ctx context.Context, receiver *Receiver, toolCall call, block map[string]any, info meta) bool {
-	if receiver.shrinkImages(ctx, block) {
+	if receiver.shrinkImages(ctx, block, info) {
 		return true
 	}
 	text, ok := block["text"].(string)
@@ -227,7 +227,7 @@ func answered(calls []*geminiCall, fr map[string]any) *geminiCall {
 }
 
 // shrinkImages downscales an Anthropic base64 image block in place.
-func (r *Receiver) shrinkImages(ctx context.Context, block map[string]any) bool {
+func (r *Receiver) shrinkImages(ctx context.Context, block map[string]any, info meta) bool {
 	if r.cfg.MaxImagePixels <= 0 || block["type"] != "image" {
 		return false
 	}
@@ -244,7 +244,7 @@ func (r *Receiver) shrinkImages(ctx context.Context, block map[string]any) bool 
 		var shrunk bool
 		out, before, after, shrunk = imgscale.Shrink(data, mt, r.cfg.MaxImagePixels)
 		if shrunk {
-			r.keepImage(ctx, data, mt, before, after)
+			r.keepImage(ctx, data, mt, before, after, info)
 		}
 		r.cache.Put(key, out)
 	}

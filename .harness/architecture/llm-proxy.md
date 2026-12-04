@@ -72,7 +72,8 @@ Read lines match by text, with a uniform line-number shift.
   - Measured: a 30k-token bundled skill is prose and tables (−0.3%).
 - **Images** (`images.go`, `max_image_pixels`, default 600000, 0 = off; shared with the Claude Read hook, `internal/compress/imgscale`): base64 PNG/JPEG blocks in tool results
   above the cap are box-downscaled (deterministic, cached by hash). The original is saved (`raw`)
-  and the event counted in image tokens (pixels/750, route `image`).
+  and the event, which names the agent and model, counted in image tokens (pixels/750, route
+  `image`).
 
 ## Usage metering (`usage.go`)
 
