@@ -70,33 +70,56 @@ func (c *crusher) plainTable(items []any) (map[string]any, bool) {
 }
 
 // tabulateMap turns a map whose values are similar objects (e.g. lockfile
-// "packages") into a table with the map key as first column.
+// "packages") into a table with the map key as first column. Values with
+// nested objects are also tried flattened to dotted columns; the smaller
+// table wins. The map stays as it is when no table is smaller than it.
 func (c *crusher) tabulateMap(object map[string]any) any {
 	if len(object) < c.cfg.TabulateMin {
 		return object
 	}
 	keys := sortedKeys(object)
 	objs := make([]map[string]any, 0, len(object))
+	values := make([]any, 0, len(object))
 	for _, k := range keys {
 		obj, ok := object[k].(map[string]any)
 		if !ok {
 			return object
 		}
 		objs = append(objs, obj)
+		values = append(values, obj)
 	}
-	cols, ok := c.columns(objs)
-	if !ok {
+	best, ok := c.mapTable(keys, objs)
+	if nested(values) {
+		flat := make([]map[string]any, len(objs))
+		for i, obj := range objs {
+			flat[i] = map[string]any{}
+			Flatten(flat[i], "", obj)
+		}
+		if ft, fok := c.mapTable(keys, flat); fok && (!ok || size(ft) < size(best)) {
+			best, ok = ft, true
+		}
+	}
+	if !ok || size(best) >= size(object) {
 		return object
+	}
+	return best
+}
+
+// mapTable tabulates objects as they are, each row led by its map key.
+func (c *crusher) mapTable(keys []string, objects []map[string]any) (map[string]any, bool) {
+	cols, ok := c.columns(objects)
+	if !ok {
+		return nil, false
 	}
 	rows := make([]any, len(keys))
 	for i, k := range keys {
 		row := []any{k}
 		for _, col := range cols {
-			row = append(row, objs[i][col])
+			row = append(row, objects[i][col])
 		}
 		rows[i] = row
 	}
-	return hoist(append([]string{keyCol}, cols...), rows)
+	return hoist(append([]string{keyCol}, cols...), rows), true
 }
 
 // columns is the sorted key union, when objects share enough of it to make

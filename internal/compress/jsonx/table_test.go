@@ -79,3 +79,37 @@ func TestTableSparseColumnsLastAndTrailingNullsTrimmed(t *testing.T) {
 		t.Errorf("sparse columns go last, rows end at their last value:\n got %s\nwant %s", out, want)
 	}
 }
+
+func TestTabulateMapFlattensNested(t *testing.T) {
+	object := map[string]any{}
+	for i := range 6 {
+		object["svc-"+string(rune('a'+i))] = map[string]any{
+			"owner": map[string]any{"team": "platform", "oncall": "pager-" + string(rune('1'+i)), "region": "eu-west-1"},
+			"spec":  map[string]any{"replicas": json.Number(string(rune('1' + i))), "image": "registry.example/app:1.4.2"},
+		}
+	}
+	c := &crusher{cfg: Default()}
+	out, _ := json.Marshal(c.tabulateMap(object))
+	got := string(out)
+	for _, want := range []string{`"owner.team":"platform"`, `"spec.image":"registry.example/app:1.4.2"`, `"_key"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("map values should flatten to dotted columns: want %s in\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, `{"oncall"`) {
+		t.Errorf("nested objects repeated per row:\n%s", got)
+	}
+}
+
+func TestTabulateMapKeepsObjectWhenTableIsLarger(t *testing.T) {
+	object := map[string]any{
+		"a": map[string]any{"x": json.Number("1")},
+		"b": map[string]any{"x": json.Number("2")},
+		"c": map[string]any{"x": json.Number("3")},
+	}
+	c := &crusher{cfg: Default()}
+	out, _ := json.Marshal(c.tabulateMap(object))
+	if got := string(out); strings.Contains(got, "_cols") {
+		t.Errorf("table is larger than the object, keep the object:\n%s", got)
+	}
+}

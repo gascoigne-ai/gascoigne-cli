@@ -16,7 +16,7 @@ lives in public libs so engines and composite families can reuse it. Families ar
 | `search` | grep engine: matches grouped by file (with or without line numbers), identical lines in a file merged (`3,9: text`, `2× text`); with a `query`, the per-file cap keeps the best BM25 matches | grep, rg, ag, git-grep |
 | `fs` | ls engine: listings, tree, paths by directory (past `max_per_dir` only 3+ files sharing an extension fold to `… N more: .go ×N`; extension-less names stay listed), du largest, df real disks. `find -ls` (inode and block columns before the mode) reads as an ls listing. cat: comments dropped, outlines (see Source files) | ls, tree, find, du, df, code |
 | `table` | `internal/compress/table`: parses boxed/aligned/ruled/fixed-width tables (one word per column wins over fixed-width slicing; `findmnt` tree prefixes are glued to the target), hoists constants, cuts cells; rows via `internal/compress/sample` (unhealthy statuses kept) | ps, ss, lsof, top, systemctl, docker, sys, aligned, boxed, eval (`report.go`: a report of tables with a `check` column; passing rows fold to a count, the rest stays) |
-| `data` | json: `internal/compress/jsonx` crusher. YAML via jsonx when smaller, CSV via table, XML sibling runs sampled (failures kept), TOML lockfiles one line per entry; text lockfiles (`lock.go`: yarn.lock, go.sum, Gemfile.lock; `lockfiles.go` table: pnpm-lock.yaml, pubspec.lock, mix.lock, Podfile.lock, Package.resolved, bun.lock) as `name@version` / `name version` lists | json, ndjson, yaml, csv, xml, toml, ipynb, lock |
+| `data` | json: `internal/compress/jsonx` crusher (maps of similar objects become `_key` tables, nested values also tried flattened, kept only when smaller than the map). YAML via jsonx when smaller, CSV via table, XML sibling runs sampled (failures kept), TOML lockfiles one line per entry; text lockfiles (`lock.go`: yarn.lock, go.sum, Gemfile.lock; `lockfiles.go` table: pnpm-lock.yaml, pubspec.lock, mix.lock, Podfile.lock, Package.resolved, bun.lock) as `name@version` / `name version` lists | json, ndjson, yaml, csv, xml, toml, ipynb, lock |
 | `log` | log engine (see below) | app, journal, syslog, dmesg, docker, kubectl, access, cloudwatch, gcp, azure |
 | `doc` | markdown/rst and man/help (see below) | markdown, rst, man, help (+ text: exact-duplicate runs, then the log template engine when ≥ 20 lines and distinct templates ≤ half of them, templates varying by timestamps and uuids only (numbers and hashes are data rows); no debug drop or line cap) |
 | `web` | html: `internal/compress/htmlx` → markdown (see below). http: transport headers and TLS chatter dropped, body by type. aria: accessibility snapshots, runs of like siblings capped. search (`websearchoptimizer`, see below) | html, http, aria, search |
@@ -146,7 +146,9 @@ Used by `optimizer/jsonoptimizer`, cloud, data and web.
 1. **Small arrays are never sampled**: < `min_items`, < `min_tokens`, or ≤ `max_items`.
 2. **Lossless first**: similar objects become a table (`_cols/_rows`), with constant columns in
    `_same` and shared prefixes/suffixes in `_affix`. Items with nested objects are also tried
-   flattened to dotted columns (`jsonx.Flatten`); the smaller table wins. Columns with nulls come last
+   flattened to dotted columns (`jsonx.Flatten`); the smaller table wins. A map of similar objects
+   (lockfile `packages`) tables the same way with the map key as `_key` column, and stays a map unless
+   the table is smaller (no `lossless_min_saving` gate, no sampling). Columns with nulls come last
    and rows end at their last non-null cell (a short row means null tail; valid JSON, no `null,null` runs). Kept when it saves
    ≥ `lossless_min_saving` and fits `lossless_max_tokens`.
 3. **Else scored sampling** to ~`max_items`, in priority order:
