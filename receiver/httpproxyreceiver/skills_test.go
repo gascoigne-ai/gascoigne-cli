@@ -26,6 +26,44 @@ func TestShrinkSkillText(t *testing.T) {
 	}
 }
 
+// An unclosed fence has no closer to match: its body runs to the end.
+func TestShrinkSkillTextUnclosedFence(t *testing.T) {
+	in := "```\na\nb\nc"
+	want := "```\na\nb\n… 1 more lines: gascoigne raw id -lines 4-4\n"
+	if got := shrinkSkillText(in, 2, "id"); got != want {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+}
+
+// A fence closed on any line starting with the opener's first three chars, so
+// an inner fence ended a longer outer one (or one followed by text) and later
+// prose was folded as code. The tilde row already held; it pins that.
+func TestShrinkSkillTextNestedFences(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"shorter inner fence",
+			"````\n```\na\nb\n```\nc\n````\nprose\n",
+			"````\n```\na\n… 3 more lines: gascoigne raw id -lines 4-6\n````\nprose\n"},
+		{"inner fence with info string",
+			"```\n```go\nx\ny\nz\n```\nprose\n",
+			"```\n```go\nx\n… 2 more lines: gascoigne raw id -lines 4-5\n```\nprose\n"},
+		{"other fence char",
+			"```\n~~~\na\nb\n```\nprose\n",
+			"```\n~~~\na\n… 1 more lines: gascoigne raw id -lines 4-4\n```\nprose\n"},
+		{"fence followed by text",
+			"```\na\n``` x\nb\n```\nprose\n",
+			"```\na\n``` x\n… 1 more lines: gascoigne raw id -lines 4-4\n```\nprose\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := shrinkSkillText(tt.in, 2, "id"); got != tt.want {
+				t.Fatalf("got %q\nwant %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSkillsInRequest(t *testing.T) {
 	r, _, _, _, _ := setup(t)
 	l := &memLedger{raw: map[string]string{}}

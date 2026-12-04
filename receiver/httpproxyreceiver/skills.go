@@ -122,8 +122,13 @@ func shrinkSkillText(text string, max int, id string) string {
 			}
 			continue
 		case strings.HasPrefix(t, "```") || strings.HasPrefix(t, "~~~"):
+			fence, length, _ := fenceRun(t)
+			closes := func(line string) bool {
+				char, run, rest := fenceRun(strings.TrimSpace(line))
+				return char == fence && run >= length && strings.TrimSpace(rest) == ""
+			}
 			end := i + 1
-			for end < len(lines) && !strings.HasPrefix(strings.TrimSpace(lines[end]), t[:3]) {
+			for end < len(lines) && !closes(lines[end]) {
 				end++
 			}
 			body := lines[i+1 : min(end, len(lines))]
@@ -147,4 +152,14 @@ func shrinkSkillText(text string, max int, id string) string {
 		b.WriteString(l)
 	}
 	return b.String()
+}
+
+// fenceRun splits a trimmed line into its leading run of ` or ~ and the rest;
+// a line starting with neither has a zero char and length.
+func fenceRun(trimmed string) (char byte, length int, rest string) {
+	if trimmed == "" || (trimmed[0] != '`' && trimmed[0] != '~') {
+		return 0, 0, trimmed
+	}
+	rest = strings.TrimLeft(trimmed, trimmed[:1])
+	return trimmed[0], len(trimmed) - len(rest), rest
 }
