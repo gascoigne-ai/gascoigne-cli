@@ -7,6 +7,45 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
 `recommendations.md`.
 
 ## Open
+- Code review audit (2026-12-03), findings below the fix threshold (score = frequency x impact, where rated):
+  - Sync note lost on UserPromptSubmit (`cmd/gascoigne/hook.go:66-67`), 2 x 2 = 4. Not fixed: the sync and
+    `checkReleaseQuick` on prompt are intended (`architecture/hooks.md:32-38`); only the wording is dropped. Do not
+    skip `sessionNotes`: that removes the autosync. Retry: if fixed later, add the note to `promptHook`'s
+    `additionalContext`.
+  - Shell branch of `optimizeHook` lacks the blank and `hint.Re` guard (`cmd/gascoigne/hook.go:188-193` vs
+    `cmd/gascoigne/posthook.go:176`), 2 x 2 = 4. Not fixed: Codex only, and it needs shell output that holds a
+    stray `[raw:id]`. Retry: when such output shows up; a blank-text test passes today, only a hinted-text test fails.
+  - Fold "orphan" raw row (`receiver/httpproxyreceiver/fold.go:214-221`), 3 x 1 = 3. Not a bug: the row backs
+    the fold event's `RawID` and the `[raw:id]` hint, which `retrieve` resolves and the dashboard shows
+    (`probe` skips fold events). Reusing the earlier id would not work: `saveOutput` keeps the first output
+    (`extension/ledger/ledger.go:406-414`). Retry: none.
+  - `time.Now()` in `SaveRaw` (lines 195, 208) and `MarkFailure` (line 374) of `extension/ledger/ledger.go`,
+    1 x 2 = 2. Not fixed: `l.now` differs from `time.Now` only in tests. Retry: fold into the next task that needs a
+    fake clock on `raw`. The proposed gzip `Close` change is a no-op: `io.ReadAll` reaches EOF, where the CRC is
+    already checked.
+  - `values[0]` in `embedjson.value` (`optimizer/embedjsonoptimizer/embedjson.go:75`), 1 x 3 = 3. Not fixed:
+    unreachable, since `Spans` returns only valid `{` or `[` values. Retry: if `value` gets another caller.
+  - Transcript tail read twice per hook (`cmd/gascoigne/hook.go:72` `adoptEvent` -> `transcriptModel`, and `:76`
+    `transcriptEnd`), score under 1. Not fixed: one extra 256 KB page-cache read. Retry: only with a benchmark
+    showing over 1 ms per hook.
+  - `holds` unpacks the stored payload on every duplicate save (`extension/ledger/ledger.go:215-230`),
+    unmeasured. Not fixed: a `sum` column changes the persisted format (USER DECISION). Retry: first add a
+    duplicate-save benchmark to `SUITES=ledger make eval`.
+  - Fold computed when `ledger == nil` (`receiver/httpproxyreceiver/results.go:34`,
+    `receiver/httpproxyreceiver/fold.go:186`), 1 x 1 = 1. Not fixed: score too low. Retry: if ever done, use
+    `touch = !skip && r.ledger != nil`, so state is still remembered.
+  - OpenAI and Gemini images in `shrinkImages`: a feature, not a fix. Retry: needs real captured requests as
+    fixtures (USER DECISION).
+  - Schema dedupe. Not done: description trimming gave 1% (Measured, `backlog.md:129-135`); the bigger lever is
+    deferred tools (`backlog.md:118`). Retry: after counting repeated subschemas on real tool sets, then
+    `SUITES=mcp make eval`.
+  - Import-block fold in `catoptimizer`. Not done: adding an import is a common edit, and text with holes breaks
+    Edit anchors (`backlog.md:142-145`, `backlog.md:114`). Retry: needs a paid edit-task A/B (USER DECISION).
+  - PNG metadata strip: rejected. Image tokens are pixels / 750 (`architecture/llm-proxy.md:71-73`), so bytes
+    cost nothing, and downscaled images are re-encoded already. Retry: none.
+  - Token-budget MCP mode. Not done: `max_tools` already caps the list (`configs/default.yaml:12`,
+    `architecture/mcp.md:49`), and `decisions.md:128` rejects a knob per threshold. Retry: with the
+    deferred-tools A/B.
 - Simplify audit (2026-11-18), findings not queued as tasks:
   - `internal/cost` keeps package-level state (`SetLoader`, `SetOverrides`, `SetBilling`, `SetDetector`),
     against the no-global-state rule. The fix threads a `cost.Table` through about 17 `cmd/gascoigne` files,
