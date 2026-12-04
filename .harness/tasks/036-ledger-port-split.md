@@ -1,7 +1,7 @@
 status: todo
 kind: feature
 commit: refactor(component): split the Ledger port
-scope: component/**,extension/ledger/**,internal/service/**,internal/mcptool/**,.harness/architecture/**
+scope: component/**,extension/ledger/**,internal/service/**,internal/mcptool/**,filter/historyfilter/**,cmd/gascoigne/**,inproc/**,.harness/architecture/**
 depends_on: 033-unexport-unused-api
 
 # Split the 6-method Ledger port
@@ -18,3 +18,10 @@ Write the design note: access pattern per caller (receivers write, reports read,
 Acceptance: `make check`, `make eval`, `SUITES=ledger make eval`.
 
 Core change approved 2026-12-04. The audit report still goes to the user before any change.
+
+## Decided after the audit (2026-12-04), replaces the three-way split above
+Add `Stat.Outcome Outcome`, `type Grouping string` with typed `By*` constants for `StatsQuery.By`, and
+`type FailureReason string` with typed constants for `MarkFailure` and `FailureInfo.Reason` (an open set:
+`gascoigne fail -reason` takes free text, no validation). Extract `StatsSource{Stats}` and narrow the
+report functions in `internal/mcptool` to it. `Ledger` stays one composite. Persisted and JSON formats
+stay unchanged.
