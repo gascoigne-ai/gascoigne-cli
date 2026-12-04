@@ -241,6 +241,13 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   belong higher). The margin to $0.7 is wide. All of the window postdates the short hint (`87f4089`). No code
   change; `minSaving` stays 20. Retry if a ledger shows the band many times larger.
 
+- Crushing embedded single JSON objects (2026-12-04, `embedjsonoptimizer`): besides `records` spans, a
+  top-level embedded object was crushed when its compact form minus the render saved 20 tokens or more,
+  whole-line objects skipped. Fixtures stayed at 2425297 -> 463778 tokens (80.9%), 0 cases changed, so it was
+  reverted under the 0.2 point stop rule. No record-free object in the build, doc, log, test or task fixture
+  directories cleared 20 tokens, and no real in-scope capture was found. Retry only with a real capture
+  holding a large embedded object with long strings, hashes or empty fields that can move the total.
+
 ## Tried and dropped
 Measured; don't retry without new data.
 - Truncate budget 5000 instead of 10000 (2026-11-18): `gascoigne replay -sessions 25` with
