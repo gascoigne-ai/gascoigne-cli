@@ -1,7 +1,7 @@
 status: todo
 kind: feature
 commit: refactor(component): split the Ledger port
-scope: component/**,extension/ledger/**,internal/service/**,internal/mcptool/**,filter/historyfilter/**,cmd/gascoigne/**,inproc/**,.harness/architecture/**
+scope: component/**,extension/ledger/**,internal/service/**,internal/mcptool/**,filter/historyfilter/**,cmd/gascoigne/**,inproc/**,.harness/architecture/**,receiver/mcpreceiver/mcp_test.go
 depends_on: 033-unexport-unused-api
 
 # Split the 6-method Ledger port
