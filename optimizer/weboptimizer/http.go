@@ -1,37 +1,25 @@
-// Package httpoptimizer is the web family engine for HTTP responses with
-// headers (curl -i, -I, -v; httpie -v): connection and TLS chatter and
-// transport headers go, status lines and meaningful headers stay, and the
-// body is compacted by its type: JSON crushed, HTML turned into markdown.
-package httpoptimizer
+package weboptimizer
 
 import (
-	"context"
 	"slices"
 	"strings"
 
-	"github.com/gascoigne-ai/gascoigne-cli/component"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/htmlx"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/jsonx"
-	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/sample"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/detect"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/lazyre"
-	"github.com/gascoigne-ai/gascoigne-cli/payload"
 )
 
-// Optimizer is the web family engine for HTTP responses with headers. It drops connection
-// chatter and compacts the body according to its type.
-type Optimizer struct {
-	component.Nop
-	cfg *Config
-}
+// httpDialect shrinks HTTP responses with headers (curl -i, -I, -v; httpie
+// -v): connection and TLS chatter and transport headers go, status lines and
+// meaningful headers stay, and the body is compacted by its type: JSON
+// crushed, HTML turned into markdown.
+type httpDialect struct{ cfg *HTTPConfig }
 
-func (o *Optimizer) Optimize(_ context.Context, data *payload.Payload) error {
-	query := sample.Terms(data.Attrs[payload.AttrQuery])
-	return data.Rewrite(func(block payload.Block) (string, error) {
-		head, body := o.split(compress.CleanLines(block.Text))
-		return compress.Join(head) + o.body(body, query), nil
-	}, detect.HTTP)
+func (d *httpDialect) shrink(text string, query []string) string {
+	head, body := d.split(compress.CleanLines(text))
+	return compress.Join(head) + d.body(body, query)
 }
 
 var (
@@ -43,7 +31,7 @@ var (
 
 // split separates headers (of every response, redirects included) from the
 // final body, keeping status lines, the request line and useful headers.
-func (o *Optimizer) split(lines []string) (head, body []string) {
+func (d *httpDialect) split(lines []string) (head, body []string) {
 	inHeaders := false
 	for i, l := range lines {
 		raw := strings.TrimRight(l, "\r")
@@ -75,7 +63,7 @@ func (o *Optimizer) split(lines []string) (head, body []string) {
 			inHeaders = false
 			continue
 		}
-		if m := header.FindStringSubmatch(raw); m != nil && !slices.Contains(o.cfg.DropHeaders, strings.ToLower(m[1])) {
+		if m := header.FindStringSubmatch(raw); m != nil && !slices.Contains(d.cfg.DropHeaders, strings.ToLower(m[1])) {
 			head = append(head, raw)
 		}
 	}
@@ -83,7 +71,7 @@ func (o *Optimizer) split(lines []string) (head, body []string) {
 }
 
 // body compacts the payload by its detected type.
-func (o *Optimizer) body(lines []string, query []string) string {
+func (d *httpDialect) body(lines []string, query []string) string {
 	text := compress.Join(lines)
 	if strings.TrimSpace(text) == "" {
 		return ""
@@ -91,11 +79,11 @@ func (o *Optimizer) body(lines []string, query []string) string {
 	kind := detect.Sniff(text)
 	switch kind {
 	case detect.JSON, detect.NDJSON:
-		if out, err := jsonx.Compress(text, kind == detect.NDJSON, &o.cfg.JSON, query); err == nil {
+		if out, err := jsonx.Compress(text, kind == detect.NDJSON, &d.cfg.JSON, query); err == nil {
 			return "\n" + out
 		}
 	case detect.HTML:
-		if out, err := htmlx.Markdown(text, o.cfg.Links); err == nil {
+		if out, err := htmlx.Markdown(text, d.cfg.Links); err == nil {
 			return "\n" + out
 		}
 	}

@@ -1,4 +1,4 @@
-package htmloptimizer
+package weboptimizer
 
 import (
 	"testing"
@@ -23,7 +23,7 @@ y := 2</pre>
 <footer>(c) corp</footer>
 </body></html>`
 	p := &payload.Payload{Blocks: []payload.Block{{Text: in, Type: detect.HTML}}}
-	if err := (&Optimizer{cfg: &Config{Links: true}}).Optimize(t.Context(), p); err != nil {
+	if err := (&Optimizer{cfg: &Config{HTML: HTMLConfig{Links: true}}}).Optimize(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}
 	want := "# Doc\n\nHello [world](https://x.io), see `f()`. More text.\n\n- one\n- two\n\n  1. a\n\n```\nx := 1\ny := 2\n```\n\n| k | v |\n| a | 1 |\n"

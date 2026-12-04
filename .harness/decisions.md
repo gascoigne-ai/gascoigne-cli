@@ -180,6 +180,16 @@ modules; the old rule (components import only public packages) is gone. Kept: co
 (`internal/{config,router,service,registry}`), so no component special-cases core. Rejected: nesting libs
 under `pkg/` (fewer dirs but still all public) and keeping libs public (no real consumer outside this module).
 
+## One web optimizer; old ids are migrated (2026-12-04)
+`html`, `http`, `aria` and `websearch` were four packages of one family; they are one `weboptimizer` with a
+table by detected type. Their ids were user config keys, so `configs.Migrate` rewrites old files in memory at
+load (`config -upgrade` writes the result). No `version` bump: old files load unchanged, so reading needs
+none. The other direction breaks either way: a file with `web` keys, as the upgrade writes it, needs this
+version or later, and an older one fails with `optimizer web: unknown type "web"` (a bump would instead say
+to update gascoigne). Consequences accepted: disabling or listing any old id acts on the whole web
+engine; ledger rows are not rewritten, so `gain -by optimizer` shows old and new ids. Rejected: aliases in the
+registry or router (a core change that keeps four ids alive); the same merge for `json`/`data` and `ls`/`cat`.
+
 ## Truncate budget stays 10000 (2026-11-18)
 `gascoigne replay -sessions 25`, 275 requests: default budget saves 237 of 66280 Bash tokens (0.4%, $3.57 → $3.54);
 `max_tokens=5000` (with head and tail 1600) saves 237 of 66951 (0.4%, $3.58 → $3.55). No gain, so the default is

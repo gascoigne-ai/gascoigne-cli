@@ -60,7 +60,7 @@ optimizer  build   build         optimizer  k8s     k8s
 optimizer  vcs     git           optimizer  cloud   cloud
 optimizer  search  grep          optimizer  infra   infra
 optimizer  fs      ls, cat       optimizer  task    task
-optimizer  data    json, data    optimizer  web     http, html
+optimizer  data    json, data    optimizer  web     web
 optimizer  log     log           optimizer  doc     doc
 optimizer  pkg     pkg
 optimizer  table   table

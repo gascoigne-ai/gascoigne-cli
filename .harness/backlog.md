@@ -50,8 +50,9 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   - `internal/cost` keeps package-level state (`SetLoader`, `SetOverrides`, `SetBilling`, `SetDetector`),
     against the no-global-state rule. The fix threads a `cost.Table` through about 17 `cmd/gascoigne` files,
     `internal/mcptool` and `inproc`: needs user approval first.
-  - Do not merge `jsonoptimizer` into `dataoptimizer` or `htmloptimizer` into `httpoptimizer`: `json`,
-    `json/gentle` and `html` are user config keys (`configs/default.yaml`); the gain is about 100 lines.
+  - Do not merge `jsonoptimizer` into `dataoptimizer`: `json` and `json/gentle` are user config keys
+    (`configs/default.yaml`). The same verdict on the web engines is reversed: they are one `weboptimizer`
+    with a config migration (`decisions.md`).
   - `internal/prose/install.go` uses `http.DefaultClient` without a timeout (frequency 2 x impact 3, left alone).
   - `internal/compress/probe` and `symbols` each have one importer outside the optimizers; leave until a
     second appears. Keep `cost` and `pricing` apart (network and cache vs pure tables), `internal/hint`

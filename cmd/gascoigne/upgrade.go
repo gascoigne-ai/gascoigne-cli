@@ -92,14 +92,14 @@ func upgradeConfigFile(dry bool) bool {
 		if err != nil {
 			return false
 		}
-		out, dropped, err := upgradeConfig(old)
+		out, renamed, dropped, err := upgradeConfig(old)
 		if err != nil || bytes.Equal(out, old) {
 			return false
 		}
-		fmt.Printf("config: would upgrade %s%s\n", path, droppedNote(dropped))
+		fmt.Printf("config: would upgrade %s%s%s\n", path, renamedNote(renamed), droppedNote(dropped))
 		return true
 	}
-	dropped, changed, err := writeUpgrade(path)
+	renamed, dropped, changed, err := writeUpgrade(path)
 	if err != nil {
 		fmt.Println("config:", err)
 		return true
@@ -107,8 +107,15 @@ func upgradeConfigFile(dry bool) bool {
 	if !changed {
 		return false
 	}
-	fmt.Printf("config: upgraded %s, your settings kept (previous file: %s.bak)%s\n", path, path, droppedNote(dropped))
+	fmt.Printf("config: upgraded %s, your settings kept (previous file: %s.bak)%s%s\n", path, path, renamedNote(renamed), droppedNote(dropped))
 	return true
+}
+
+func renamedNote(renamed []string) string {
+	if len(renamed) == 0 {
+		return ""
+	}
+	return "; renamed " + strings.Join(renamed, ", ")
 }
 
 func droppedNote(dropped []string) string {

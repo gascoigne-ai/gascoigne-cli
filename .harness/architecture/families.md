@@ -2,7 +2,7 @@
 
 One engine per family (`optimizer/<family>optimizer`); dialects tune it. Shared logic
 lives in public libs so engines and composite families can reuse it. Families are what
-`gain -by family` reports; `gain -by dialect` splits them.
+`gain -by family` reports; `gain -by dialect` splits them. `fs` (ls, cat) and `data` (json, data) keep two engines each, because their ids are user config keys.
 
 ## Family engines
 
@@ -19,7 +19,7 @@ lives in public libs so engines and composite families can reuse it. Families ar
 | `data` | json: `internal/compress/jsonx` crusher (maps of similar objects become `_key` tables, nested values also tried flattened, kept only when smaller than the map). YAML via jsonx when smaller, CSV via table, XML sibling runs sampled (failures kept), TOML lockfiles one line per entry; text lockfiles (`lock.go`: yarn.lock, go.sum, Gemfile.lock; `lockfiles.go` table: pnpm-lock.yaml, pubspec.lock, mix.lock, Podfile.lock, Package.resolved, bun.lock) as `name@version` / `name version` lists | json, ndjson, yaml, csv, xml, toml, ipynb, lock |
 | `log` | log engine (see below) | app, journal, syslog, dmesg, docker, kubectl, access, cloudwatch, gcp, azure |
 | `doc` | markdown/rst and man/help (see below) | markdown, rst, man, help (+ text: exact-duplicate runs, then the log template engine when ≥ 20 lines and distinct templates ≤ half of them, templates varying by timestamps and uuids only (numbers and hashes are data rows); no debug drop or line cap) |
-| `web` | html: `internal/compress/htmlx` → markdown (see below). http: transport headers and TLS chatter dropped, body by type. aria: accessibility snapshots, runs of like siblings capped. search (`websearchoptimizer`, see below) | html, http, aria, search |
+| `web` | one engine, `optimizer/weboptimizer` (see below). html: `internal/compress/htmlx` → markdown. http: transport headers and TLS chatter dropped, body by type. aria: accessibility snapshots, runs of like siblings capped. search (`search.go`) | html, http, aria, search |
 | `db` | results via `internal/compress/table`, EXPLAIN pruned to costly nodes, redis keys folded, mongo docs as JSON rows | psql, mysql, sqlite, explain, redis, mongosh, migrate |
 | `k8s` | `internal/compress/yamlx` prune rules (managedFields, last-applied, defaults); lists keep unhealthy items; describe/events/helm; apply (`apply.go`): `unchanged` lines fold to one count by kind, other results/errors stay; rollout: progress lines collapse to the final state | get, manifest, describe, events, helm, apply, rollout |
 | `infra` | plans: refresh/progress folded, known-after-apply listed, count/for_each siblings "(like above)". terraform/tofu/terragrunt `init` (providers on one line, modules and status kept), `validate` (boxes dropped, repeated warnings folded with their places), `state list` (addresses by module, instances `[×N]`; own grouping, since addresses are dotted not paths), `output` (plain lists on one line; `tfcmds.go`). ansible: quiet tasks counted, failures and recap kept | terraform, terraform-init, terraform-validate, terraform-state, terraform-output, pulumi, ansible, cdk, helm-diff |
@@ -67,6 +67,16 @@ lives in public libs so engines and composite families can reuse it. Families ar
   malformed → the lines stay as they were, never an optimizer error (that would discard the
   rule-based savings and mark the source failed); after 3 failures it is given up for the process.
   Models (`internal/prose/models.go`, setting `optimizers.prose.model`, Hugging Face names): `kompress-v2-base` and `ctxprune-small`, each with pinned repo, revision, file hashes and graph output (`final_scores` or `logits`, turned into keep probabilities); each model sits in a directory of its own name under the model root (so files never mix and checksums stay per model) and shares the runtime; installs from 0.5.0 kept kompress-v2-base in the root and need `prose install` again; `internal/prose/bpe` reads both tokenizer kinds (byte-level, and "▁" word starts with byte fallback). Install: `gascoigne prose install [-name kompress-v2-base|ctxprune-small] [-runtime auto|cpu|cuda12|cuda13]` (model + ONNX Runtime, pinned hashes; cuDNN for CUDA is the user's). `warm` (default off: each `mcp` process builds the pipeline too, about 860MB each) loads the model in `Start`, else it loads on the first paragraph; `idle` (5m) unloads it after that long unused, the next paragraph reloads it.
+
+**web (dialect table)**
+- `dialects` (`optimizer/weboptimizer/web.go`) maps the detected type (`web/html`, `web/http`, `web/aria`,
+  `web/search`) to its rewrite and the type the block has afterwards (HTML becomes `doc/markdown`). `Optimize`
+  visits each block once; other types stay byte for byte, and an HTML parse error fails the run.
+- Config: one struct per dialect under `optimizers.web.{html,http,aria,search}`; `Validate` names the key.
+- Structure: a map read by detected type, 4 rows. Rejected: a package per dialect (four factories, ids and
+  chain entries for one family). Revisit when the table passes about 15 rows.
+- The ids before the merge (`html`, `http`, `aria`, `websearch`) still load: `configs.Migrate` (see
+  [config](config.md)).
 
 **web (html)**
 - The root is the `<main>`/`<article>` with the most visible text, when that is ≥ half the page's

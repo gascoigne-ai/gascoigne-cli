@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gascoigne-ai/gascoigne-cli/configs"
 	"github.com/gascoigne-ai/gascoigne-cli/extension/ledger"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/config"
 )
@@ -84,8 +85,9 @@ func replayAll(ctx context.Context, files []string, sets listFlag) (replayReport
 	srv := httptest.NewServer(up)
 	defer srv.Close()
 	var mu sync.Mutex
+	set, _, _ := configs.MigrateOverrides(append(splitList(os.Getenv("GASCOIGNE_SET"), ";\n"), sets...), nil, nil)
 	proxy, closeProxy, err := llmProxyWith(ctx, &mu, ledgerPath, srv.URL, slog.New(slog.DiscardHandler),
-		config.Overrides{Set: append(splitList(os.Getenv("GASCOIGNE_SET"), ";\n"), sets...)})
+		config.Overrides{Set: set})
 	if err != nil {
 		return rep, err
 	}

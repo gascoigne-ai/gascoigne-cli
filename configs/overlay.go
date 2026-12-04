@@ -16,6 +16,10 @@ func Overlay(base, over []byte) ([]byte, error) {
 	if len(o.Content) == 0 || len(b.Content) == 0 {
 		return base, nil
 	}
+	// base is the defaults or an earlier overlay, so only over can hold retired ids
+	if _, err := Migrate(o.Content[0]); err != nil {
+		return nil, err
+	}
 	merge(b.Content[0], o.Content[0])
 	Plain(&b)
 	return yaml.Marshal(&b)

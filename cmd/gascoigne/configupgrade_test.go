@@ -38,7 +38,7 @@ func TestUpgradeConfig(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, dropped, err := upgradeConfig([]byte(tt.old))
+			out, _, dropped, err := upgradeConfig([]byte(tt.old))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -59,7 +59,7 @@ func TestUpgradeConfig(t *testing.T) {
 					t.Errorf("lost %q:\n%s", k, out[len(configs.User):])
 				}
 			}
-			again, _, err := upgradeConfig(out)
+			again, _, _, err := upgradeConfig(out)
 			if err != nil || string(again) != string(out) {
 				t.Errorf("not idempotent (err %v):\n%s", err, again[len(configs.User):])
 			}
@@ -75,7 +75,7 @@ func TestUpgradeConfig(t *testing.T) {
 }
 
 func TestUpgradeConfigRefusesBrokenValues(t *testing.T) {
-	if _, _, err := upgradeConfig([]byte("router: 5\n")); err == nil {
+	if _, _, _, err := upgradeConfig([]byte("router: 5\n")); err == nil {
 		t.Fatal("a value that cannot load was carried over")
 	}
 }

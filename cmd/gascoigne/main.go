@@ -18,6 +18,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/gascoigne-ai/gascoigne-cli/component"
+	"github.com/gascoigne-ai/gascoigne-cli/configs"
 	"github.com/gascoigne-ai/gascoigne-cli/extension/ledger"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/config"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/mcptool"
@@ -118,11 +119,11 @@ func (c *common) sessionID() string { return cmp.Or(c.session, os.Getenv("GASCOI
 
 // overrides merges env (per agent, set once in its environment) with flags (per run).
 func (c *common) overrides() config.Overrides {
-	return config.Overrides{
-		Set:     append(splitList(os.Getenv("GASCOIGNE_SET"), ";\n"), c.sets...),
-		Only:    splitList(cmp.Or(c.only, os.Getenv("GASCOIGNE_ONLY")), ","),
-		Disable: splitList(cmp.Or(c.disable, os.Getenv("GASCOIGNE_DISABLE")), ","),
-	}
+	set, only, disable := configs.MigrateOverrides(
+		append(splitList(os.Getenv("GASCOIGNE_SET"), ";\n"), c.sets...),
+		splitList(cmp.Or(c.only, os.Getenv("GASCOIGNE_ONLY")), ","),
+		splitList(cmp.Or(c.disable, os.Getenv("GASCOIGNE_DISABLE")), ","))
+	return config.Overrides{Set: set, Only: only, Disable: disable}
 }
 
 func splitList(text, seps string) []string {

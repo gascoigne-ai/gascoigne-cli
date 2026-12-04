@@ -7,6 +7,27 @@ words. The technical details follow.
 
 ## [Unreleased]
 
+One optimizer for web content.
+
+### In short
+
+- **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading;
+  `gascoigne config -upgrade` rewrites it on the new keys.
+
+### Changed
+
+- The four web optimizers are one, `web`, with the settings under `web.html`, `web.http`, `web.aria` and
+  `web.search` (was `websearch`). Old ids in config files, `.gascoigne.yaml`, `-set optimizers.…`,
+  `-only`, `-disable` and the in-process options are rewritten at load; `config -upgrade` names each rename.
+- Disabling any one of the old ids now disables the whole web optimizer (`-disable aria` also stops
+  HTML pages becoming markdown); listing one with `-only` or in a pipeline runs all of it.
+- A chain that names two different web instances (such as `[html/strict, aria]`) refuses to load: define
+  one `optimizers.web/<name>` with the settings.
+- Old ids inside a `-set` value (`-set router.default=[html]`) are not rewritten.
+- A config with `web` keys, such as one `config -upgrade` or `upgrade` rewrote, needs this version or
+  later: an older gascoigne or SDK engine fails on it with `unknown type "web"`.
+- Recorded runs keep the id they ran under, so `gain -by optimizer` shows old and new ids side by side.
+
 ## [0.12.1] - 2026-12-02
 
 Homebrew install on macOS and Linux, and a lighter MCP bridge.

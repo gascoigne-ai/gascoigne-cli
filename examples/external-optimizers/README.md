@@ -31,7 +31,7 @@ optimizers:
     types: [json]
 
 router:
-  default: [external/ansi, external/levels, embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun, external/squash]
+  default: [external/ansi, external/levels, embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun, external/squash]
 ```
 
 Order matters: an external optimizer sees what the ones before it left.

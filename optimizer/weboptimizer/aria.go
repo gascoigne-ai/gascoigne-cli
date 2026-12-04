@@ -1,39 +1,23 @@
-// Package ariaoptimizer is the web family engine for accessibility snapshots
-// of browser automation tools: role trees whose [ref=eN] ids the agent
-// clicks and types into. Wrappers that only group (generic, none,
-// presentation; a listitem around one node) go and their children move up,
-// [cursor=pointer] is dropped where the role is clickable anyway, and long
-// runs of like siblings keep head, tail and the ones matching the query.
-// Text outside the tree (page URL, title, code) stays as it is.
-package ariaoptimizer
+package weboptimizer
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/gascoigne-ai/gascoigne-cli/component"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/sample"
-	"github.com/gascoigne-ai/gascoigne-cli/internal/detect"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/lazyre"
-	"github.com/gascoigne-ai/gascoigne-cli/payload"
 )
 
-// Optimizer is the web family engine for browser accessibility snapshots. It drops wrappers
-// that only group nodes and shortens long runs of similar siblings.
-type Optimizer struct {
-	component.Nop
-	cfg *Config
-}
-
-func (o *Optimizer) Optimize(_ context.Context, data *payload.Payload) error {
-	query := sample.Terms(data.Attrs[payload.AttrQuery])
-	return data.Rewrite(func(block payload.Block) (string, error) {
-		return o.shrink(block.Text, query), nil
-	}, detect.ARIA)
-}
+// ariaDialect shrinks accessibility snapshots of browser automation tools:
+// role trees whose [ref=eN] ids the agent clicks and types into. Wrappers that
+// only group (generic, none, presentation; a listitem around one node) go and
+// their children move up, [cursor=pointer] is dropped where the role is
+// clickable anyway, and long runs of like siblings keep head, tail and the ones
+// matching the query. Text outside the tree (page URL, title, code) stays as it
+// is.
+type ariaDialect struct{ cfg *ARIAConfig }
 
 // node is one tree line ("link "Home" [ref=e3]:" without indent and dash),
 // lines continuing it, and its children.
@@ -53,13 +37,13 @@ var (
 )
 
 // shrink rewrites each tree in text; other lines pass through.
-func (o *Optimizer) shrink(text string, query []string) string {
+func (d *ariaDialect) shrink(text string, query []string) string {
 	var out []string
 	var roots []*node
 	var stack []*node
 	var depths []int
 	flush := func() {
-		out = append(out, appendRender(nil, o.simplify(roots, query), 0)...)
+		out = append(out, appendRender(nil, d.simplify(roots, query), 0)...)
 		roots, stack, depths = nil, nil, nil
 	}
 	for _, l := range compress.Lines(text) {
@@ -92,10 +76,10 @@ func (o *Optimizer) shrink(text string, query []string) string {
 }
 
 // simplify unwraps wrappers, drops redundant attributes and folds long runs.
-func (o *Optimizer) simplify(nodes []*node, query []string) []*node {
+func (d *ariaDialect) simplify(nodes []*node, query []string) []*node {
 	var out []*node
 	for _, n := range nodes {
-		n.kids = o.simplify(n.kids, query)
+		n.kids = d.simplify(n.kids, query)
 		if len(n.kids) > 0 && len(n.extra) == 0 && (wrapper.MatchString(n.text) || single.MatchString(n.text) && len(n.kids) == 1) {
 			out = append(out, n.kids...)
 			continue
@@ -105,12 +89,12 @@ func (o *Optimizer) simplify(nodes []*node, query []string) []*node {
 		}
 		out = append(out, n)
 	}
-	return o.fold(out, query)
+	return d.fold(out, query)
 }
 
 // fold keeps head, tail and the best query matches of each run of over
 // MaxItems siblings with the same role; a marker stands for each gap.
-func (o *Optimizer) fold(nodes []*node, query []string) []*node {
+func (d *ariaDialect) fold(nodes []*node, query []string) []*node {
 	var out []*node
 	for i := 0; i < len(nodes); {
 		j := i
@@ -119,22 +103,22 @@ func (o *Optimizer) fold(nodes []*node, query []string) []*node {
 		}
 		run := nodes[i:j]
 		i = j
-		if len(run) <= o.cfg.MaxItems {
+		if len(run) <= d.cfg.MaxItems {
 			out = append(out, run...)
 			continue
 		}
-		out = append(out, o.foldRun(run, query)...)
+		out = append(out, d.foldRun(run, query)...)
 	}
 	return out
 }
 
 // foldRun keeps the head, the tail and the matches of a run of siblings.
-func (o *Optimizer) foldRun(run []*node, query []string) []*node {
+func (d *ariaDialect) foldRun(run []*node, query []string) []*node {
 	var out []*node
 	match := matches(run, query)
 	gap := 0
 	for k, n := range run {
-		if k < o.cfg.Head || k >= len(run)-o.cfg.Tail || match[k] {
+		if k < d.cfg.Head || k >= len(run)-d.cfg.Tail || match[k] {
 			if gap > 0 {
 				out = append(out, marker(gap, role(run[0])))
 				gap = 0

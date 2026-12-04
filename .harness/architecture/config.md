@@ -23,6 +23,17 @@
   (the template's `version: 1` is the single one). `Validate` backstops `-set version=2`.
   `configs.HasSettings` skips `configs.VersionKey`, so the bare template is still "no settings".
   Overlay keeps the user's value. Bump `SupportedVersion` only with a migration in `config -upgrade`.
+- Retired optimizer ids (`configs/migrate.go`): `html`, `http`, `aria` and `websearch` are now the keys
+  `html`, `http`, `aria` and `search` of optimizer `web`. `Migrate` rewrites one file's tree:
+  `optimizers.<old>[/name]` moves to `optimizers.web[/name].<key>` (empty entries are dropped), and
+  the id lists (`router.default`, route and pipeline `optimizers`, pipeline routers) name `web[/name]`
+  once, at the first position. It fails when one file sets a dialect key under both ids, or when one
+  list would name two web instances (define one `optimizers.web/<name>`). `configs.Overlay` runs it on the
+  layer laid over, so every file loads unchanged on disk; `configs.Unknown` runs it first, so a typo is
+  named by its new path; `config -upgrade` writes the new ids and prints each rename.
+  `MigrateOverrides` does the same for `-set optimizers.<old>…` paths and `-only`/`-disable` ids
+  (CLI, replay, `inproc`). Not rewritten: ids inside a `-set` value, such as `-set router.default=[html]`.
+  No version bump: old and new files read the same. Ledger rows keep the id they ran under.
 - Strict decoding: unknown fields fail. Tests keep the template honest: uncommented, it equals the
   defaults, and every `Config` field of every used component appears in it (a new field fails
   until documented).

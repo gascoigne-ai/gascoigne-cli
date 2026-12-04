@@ -214,7 +214,7 @@ func refreshTemplate(path string, data []byte) []byte {
 	if yaml.Unmarshal(data, &doc) != nil || hasSettings(&doc) {
 		return data
 	}
-	if _, changed, err := writeUpgrade(path); err != nil || !changed {
+	if _, _, changed, err := writeUpgrade(path); err != nil || !changed {
 		return data
 	}
 	fmt.Fprintf(os.Stderr, "gascoigne: updated %s to this version's settings (none of yours were set)\n", path)

@@ -192,7 +192,8 @@ func resolve(options Options) (*config.Config, []byte, error) {
 	default:
 		return nil, nil, fmt.Errorf("ledger %q: want %q or %q", options.Ledger, LedgerFile, LedgerMemory)
 	}
-	cfg, err := config.ParseWith(data, config.Overrides{Set: set, Only: options.Only, Disable: options.Disable})
+	set, only, disable := configs.MigrateOverrides(set, options.Only, options.Disable)
+	cfg, err := config.ParseWith(data, config.Overrides{Set: set, Only: only, Disable: disable})
 	if err != nil {
 		return nil, nil, err
 	}

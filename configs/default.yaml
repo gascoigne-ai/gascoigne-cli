@@ -52,8 +52,8 @@ router:
       optimizers: [dense, paths, truncate]
     - name: gentle
       match: { attrs: { level: gentle } }
-      optimizers: [embedjson, trace, task, test, build, git, grep/gentle, ls/gentle, json/gentle, data/gentle, log/gentle, cat, pkg, table/gentle, db/gentle, k8s/gentle, cloud, infra, http, html, aria, websearch, doc/gentle, prose, dense, paths, truncate/gentle, rerun]
-  default: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+      optimizers: [embedjson, trace, task, test, build, git, grep/gentle, ls/gentle, json/gentle, data/gentle, log/gentle, cat, pkg, table/gentle, db/gentle, k8s/gentle, cloud, infra, web, doc/gentle, prose, dense, paths, truncate/gentle, rerun]
+  default: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
 
 optimizers:
   test: { coverage_below: 80 } # coverage reports list files under this percent
@@ -108,27 +108,29 @@ optimizers:
       tail_share: 0.15, anomaly_std: 2, relevance_k: 3 }
   infra: { max_plan_lines: 300, diff_context: 3 }
   task: {}
-  # drop_headers: transport headers removed; json: crusher settings for bodies
-  http:
-    links: true
-    drop_headers: [date, server, connection, keep-alive, vary, via, alt-svc, nel, report-to,
-      strict-transport-security, x-content-type-options, x-frame-options, x-xss-protection,
-      referrer-policy, permissions-policy, content-security-policy, cf-ray, cf-cache-status,
-      x-cache, x-cache-hits, x-served-by, x-timer, age, expires, pragma, accept-ranges, x-amz-cf-id,
-      x-amz-cf-pop, x-amz-id-2, server-timing, x-github-request-id, x-fastly-request-id,
-      cross-origin-opener-policy, cross-origin-resource-policy, cross-origin-embedder-policy,
-      origin-agent-cluster, x-powered-by, x-envoy-upstream-service-time, transfer-encoding,
-      content-length, etag, last-modified, access-control-allow-origin,
-      access-control-expose-headers, access-control-allow-credentials, x-github-media-type,
-      x-github-api-version-selected, x-github-edge-region, x-cloud-trace-context, x-ratelimit-resource]
-    json: { drop_empty: true, max_string: 300, shorten_hashes: true, tabulate_min: 3, lossless_min_saving: 0.3,
-      lossless_max_tokens: 2000, min_items: 5, min_tokens: 200, max_items: 15, head_share: 0.3,
-      tail_share: 0.15, anomaly_std: 2, relevance_k: 3 }
-  html: { links: true }
-  # aria: browser accessibility snapshots; wrappers unwrapped, runs of like siblings keep head, tail and query matches
-  aria: { max_items: 20, head: 10, tail: 4 }
-  # websearch: web search results as text; Links as one line per hit, over max_links the query's best stay
-  websearch: { max_links: 12 }
+  # web: one engine, one key per dialect (the detected type)
+  web:
+    # drop_headers: transport headers removed; json: crusher settings for bodies
+    http:
+      links: true
+      drop_headers: [date, server, connection, keep-alive, vary, via, alt-svc, nel, report-to,
+        strict-transport-security, x-content-type-options, x-frame-options, x-xss-protection,
+        referrer-policy, permissions-policy, content-security-policy, cf-ray, cf-cache-status,
+        x-cache, x-cache-hits, x-served-by, x-timer, age, expires, pragma, accept-ranges, x-amz-cf-id,
+        x-amz-cf-pop, x-amz-id-2, server-timing, x-github-request-id, x-fastly-request-id,
+        cross-origin-opener-policy, cross-origin-resource-policy, cross-origin-embedder-policy,
+        origin-agent-cluster, x-powered-by, x-envoy-upstream-service-time, transfer-encoding,
+        content-length, etag, last-modified, access-control-allow-origin,
+        access-control-expose-headers, access-control-allow-credentials, x-github-media-type,
+        x-github-api-version-selected, x-github-edge-region, x-cloud-trace-context, x-ratelimit-resource]
+      json: { drop_empty: true, max_string: 300, shorten_hashes: true, tabulate_min: 3, lossless_min_saving: 0.3,
+        lossless_max_tokens: 2000, min_items: 5, min_tokens: 200, max_items: 15, head_share: 0.3,
+        tail_share: 0.15, anomaly_std: 2, relevance_k: 3 }
+    html: { links: true }
+    # aria: browser accessibility snapshots; wrappers unwrapped, runs of like siblings keep head, tail and query matches
+    aria: { max_items: 20, head: 10, tail: 4 }
+    # search: web search results as text; Links as one line per hit, over max_links the query's best stay
+    search: { max_links: 12 }
   # embedjson: JSON values holding record arrays inside log/test/build/task/text, crushed in place
   embedjson:
     types: [log, test, build, task, doc/text]
@@ -179,28 +181,28 @@ pipelines:
   cli:
     receivers: [stdin]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
     exporters: [stdout]
   exec:
     receivers: [exec]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
     exporters: [stdout]
   # Hook and MCP pipelines have no exporters: results go back to the agent, and
   # stdout is the protocol channel.
   hook:
     receivers: [hook]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
   mcp:
     receivers: [mcp]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
   mcp-proxy:
     receivers: [mcp_proxy]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
   proxy:
     receivers: [httpproxy]
     filters: [bypass, detect, minsize, history]
-    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+    optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]

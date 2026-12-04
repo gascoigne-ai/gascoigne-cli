@@ -1,4 +1,4 @@
-package ariaoptimizer
+package weboptimizer
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/sample"
 )
 
-func TestShrink(t *testing.T) {
+func TestShrinkARIA(t *testing.T) {
 	tests := []struct {
 		name, query, in, want string
 	}{
@@ -72,7 +72,7 @@ func TestShrink(t *testing.T) {
 `,
 		},
 	}
-	o := &Optimizer{cfg: &Config{MaxItems: 6, Head: 3, Tail: 2}}
+	o := &ariaDialect{cfg: &ARIAConfig{MaxItems: 6, Head: 3, Tail: 2}}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := o.shrink(tt.in, sample.Terms(tt.query)); got != tt.want {

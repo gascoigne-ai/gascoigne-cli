@@ -179,40 +179,41 @@ version: 1
 #     max_plan_lines: 300                         ## past it, creates/updates keep their header only
 #     diff_context: 3                             ## helm diff context lines
 #   task: {}
-#   http:
-#     links: true                                 ## keep hrefs when HTML bodies become markdown
-#     drop_headers: [date, server, connection, keep-alive, vary, via, alt-svc, nel, report-to,
-#       strict-transport-security, x-content-type-options, x-frame-options, x-xss-protection,
-#       referrer-policy, permissions-policy, content-security-policy, cf-ray, cf-cache-status,
-#       x-cache, x-cache-hits, x-served-by, x-timer, age, expires, pragma, accept-ranges,
-#       x-amz-cf-id, x-amz-cf-pop, x-amz-id-2, server-timing, x-github-request-id,
-#       x-fastly-request-id, cross-origin-opener-policy, cross-origin-resource-policy,
-#       cross-origin-embedder-policy, origin-agent-cluster, x-powered-by,
-#       x-envoy-upstream-service-time, transfer-encoding, content-length, etag, last-modified,
-#       access-control-allow-origin, access-control-expose-headers,
-#       access-control-allow-credentials, x-github-media-type, x-github-api-version-selected,
-#       x-github-edge-region, x-cloud-trace-context, x-ratelimit-resource]
-#     json:                                       ## crusher for JSON bodies: same keys as json above
-#       drop_empty: true
-#       max_string: 300
-#       shorten_hashes: true
-#       tabulate_min: 3
-#       lossless_min_saving: 0.3
-#       lossless_max_tokens: 2000
-#       min_items: 5
-#       min_tokens: 200
-#       max_items: 15
-#       head_share: 0.3
-#       tail_share: 0.15
-#       anomaly_std: 2
-#       relevance_k: 3
-#   html: { links: true }                         ## false keeps link text only
-#   aria:                                         ## browser accessibility snapshots (role trees with [ref=eN])
-#     max_items: 20                               ## longest run of like siblings kept whole
-#     head: 10                                    ## kept from the start of a longer run (query matches too)
-#     tail: 4                                     ## kept from its end
-#   websearch:                                    ## web search results as text (Links: as one line per hit)
-#     max_links: 12                               ## most links kept per search; over it the query's best stay
+#   web:                                          ## web pages, HTTP responses, browser snapshots, web search results
+#     http:
+#       links: true                               ## keep hrefs when HTML bodies become markdown
+#       drop_headers: [date, server, connection, keep-alive, vary, via, alt-svc, nel, report-to,
+#         strict-transport-security, x-content-type-options, x-frame-options, x-xss-protection,
+#         referrer-policy, permissions-policy, content-security-policy, cf-ray, cf-cache-status,
+#         x-cache, x-cache-hits, x-served-by, x-timer, age, expires, pragma, accept-ranges,
+#         x-amz-cf-id, x-amz-cf-pop, x-amz-id-2, server-timing, x-github-request-id,
+#         x-fastly-request-id, cross-origin-opener-policy, cross-origin-resource-policy,
+#         cross-origin-embedder-policy, origin-agent-cluster, x-powered-by,
+#         x-envoy-upstream-service-time, transfer-encoding, content-length, etag, last-modified,
+#         access-control-allow-origin, access-control-expose-headers,
+#         access-control-allow-credentials, x-github-media-type, x-github-api-version-selected,
+#         x-github-edge-region, x-cloud-trace-context, x-ratelimit-resource]
+#       json:                                     ## crusher for JSON bodies: same keys as json above
+#         drop_empty: true
+#         max_string: 300
+#         shorten_hashes: true
+#         tabulate_min: 3
+#         lossless_min_saving: 0.3
+#         lossless_max_tokens: 2000
+#         min_items: 5
+#         min_tokens: 200
+#         max_items: 15
+#         head_share: 0.3
+#         tail_share: 0.15
+#         anomaly_std: 2
+#         relevance_k: 3
+#     html: { links: true }                       ## false keeps link text only
+#     aria:                                       ## browser accessibility snapshots (role trees with [ref=eN])
+#       max_items: 20                             ## longest run of like siblings kept whole
+#       head: 10                                  ## kept from the start of a longer run (query matches too)
+#       tail: 4                                   ## kept from its end
+#     search:                                     ## web search results as text (Links: as one line per hit)
+#       max_links: 12                             ## most links kept per search; over it the query's best stay
 #   doc:
 #     max_code_lines: 40                          ## longer code blocks keep head and tail
 #     max_tokens: 5200                            ## longer markdown keeps whole sections, query first
@@ -310,8 +311,8 @@ version: 1
 # router:
 #   routes:                           ## first match wins; e.g. - { name: big-logs, match: { content: "log/*", min_tokens: 2000 }, optimizers: [log] }
 #     - { name: mixed, match: { attrs: { mixed: "true" } }, optimizers: [dense, paths, truncate] }  ## output of two or more command families: core optimizers only
-#     - { name: gentle, match: { attrs: { level: gentle } }, optimizers: [embedjson, trace, task, test, build, git, grep/gentle, ls/gentle, json/gentle, data/gentle, log/gentle, cat, pkg, table/gentle, db/gentle, k8s/gentle, cloud, infra, http, html, aria, websearch, doc/gentle, prose, dense, paths, truncate/gentle, rerun] }  ## sources the history filter marked gentle
-#   default: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun]
+#     - { name: gentle, match: { attrs: { level: gentle } }, optimizers: [embedjson, trace, task, test, build, git, grep/gentle, ls/gentle, json/gentle, data/gentle, log/gentle, cat, pkg, table/gentle, db/gentle, k8s/gentle, cloud, infra, web, doc/gentle, prose, dense, paths, truncate/gentle, rerun] }  ## sources the history filter marked gentle
+#   default: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun]
 
 ## Experimental commands to enable: prompts, or all. GASCOIGNE_EXPERIMENTAL adds to the list.
 # experimental: []
@@ -324,9 +325,9 @@ version: 1
 
 ## Pipelines: which receivers, filters, optimizers and exporters each command uses. An optimizer a router names but a pipeline does not list never runs there.
 # pipelines:
-#   cli: { receivers: [stdin], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun], exporters: [stdout] }
-#   exec: { receivers: [exec], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun], exporters: [stdout] }
-#   hook: { receivers: [hook], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun] }
-#   mcp: { receivers: [mcp], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun] }
-#   mcp-proxy: { receivers: [mcp_proxy], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun] }
-#   proxy: { receivers: [httpproxy], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, aria, websearch, doc, prose, dense, paths, truncate, rerun] }
+#   cli: { receivers: [stdin], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun], exporters: [stdout] }
+#   exec: { receivers: [exec], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun], exporters: [stdout] }
+#   hook: { receivers: [hook], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun] }
+#   mcp: { receivers: [mcp], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun] }
+#   mcp-proxy: { receivers: [mcp_proxy], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun] }
+#   proxy: { receivers: [httpproxy], filters: [bypass, detect, minsize, history], optimizers: [embedjson, trace, task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc, prose, dense, paths, truncate, rerun] }

@@ -39,6 +39,9 @@ func Unknown(data []byte) []string {
 	if yaml.Unmarshal(data, &user) != nil || yaml.Unmarshal(Default, &defaults) != nil || !HasSettings(&user) {
 		return nil
 	}
+	if _, err := Migrate(user.Content[0]); err != nil {
+		return nil // Overlay refuses the file with this error
+	}
 	return Prune(user.Content[0], defaults.Content[0], "")
 }
 

@@ -1,4 +1,4 @@
-package websearchoptimizer
+package weboptimizer
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/sample"
 )
 
-func TestShrink(t *testing.T) {
+func TestShrinkSearch(t *testing.T) {
 	tests := []struct {
 		name, query, in, want string
 	}{
@@ -52,7 +52,7 @@ REMINDER: cite.
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			o := &Optimizer{cfg: &Config{MaxLinks: 3}}
+			o := &searchDialect{cfg: &SearchConfig{MaxLinks: 3}}
 			if got := o.shrink(tt.in, sample.Terms(tt.query)); got != tt.want {
 				t.Errorf("got:\n%s\nwant:\n%s", got, tt.want)
 			}

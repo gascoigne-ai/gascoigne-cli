@@ -1,4 +1,4 @@
-package httpoptimizer
+package weboptimizer
 
 import (
 	"context"

@@ -56,7 +56,7 @@ The built-in defaults, with the first file found laid over them:
 3. `$XDG_CONFIG_HOME/gascoigne/config.yaml` (created on first run when neither of the above is set)
 
 Layering rules: maps merge key by key; a value or a list you set replaces the default one
-(to add a header to `http.drop_headers`, list them all); a key left empty, such as a parent
+(to add a header to `web.http.drop_headers`, list them all); a key left empty, such as a parent
 uncommented without children, keeps the default. Decoding is strict: an unknown field is an
 error, so typos fail loudly.
 
@@ -64,6 +64,19 @@ error, so typos fail loudly.
 gascoigne config                                  # print the effective config
 gascoigne config -set optimizers.log.max_lines=100
 ```
+
+### Old web optimizer ids
+
+The optimizers `html`, `http`, `aria` and `websearch` are now one optimizer, `web`, with the keys
+`html`, `http`, `aria` and `search`. Old files keep loading: `optimizers.html.links` reads as
+`optimizers.web.html.links`, a named instance `html/strict` as `web/strict`, and the old ids in router
+and pipeline lists, `-only`, `-disable` and `-set optimizers.…` paths as `web`. `gascoigne config
+-upgrade` rewrites your file and names each rename.
+
+- Disabling or listing any one old id acts on the whole web optimizer.
+- One list cannot name two web instances (such as `[html/strict, aria]`): put the settings in one
+  `optimizers.web/<name>` and list that. One file cannot set the same settings under the old and the new id.
+- Ids inside a `-set` value are not rewritten: write `-set 'router.default=[web,doc]'`.
 
 ## Per-run overrides
 
@@ -134,10 +147,10 @@ serves every input:
 
 ```yaml
 router:
-  default: [task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, http, html, doc]
+  default: [task, test, build, git, grep, ls, json, data, log, cat, pkg, table, db, k8s, cloud, infra, web, doc]
 ```
 
-Order matters only where engines hand off: `html` turns pages into markdown, then `doc`
+Order matters only where engines hand off: `web` turns pages into markdown, then `doc`
 shrinks the markdown; `task` composes test/build/pkg sections before they are seen alone.
 Routes are for exceptions. The first matching route picks the chain:
 
@@ -249,10 +262,12 @@ rows, query matches) and mark every gap.
 | | `json` | | Crusher options for API responses. |
 | `infra` | `max_plan_lines` | 300 | Past it, created and updated resources keep their header only; destroys and replacements stay whole. |
 | | `diff_context` | 3 | Unchanged lines around `helm diff` changes. |
-| `http` | `links` | true | Keep hrefs when HTML bodies become markdown. |
-| | `drop_headers` | built-in list | Response headers (lowercase) that tell an agent nothing. |
-| | `json` | | Crusher options for JSON bodies. |
-| `html` | `links` | true | Keep hrefs as `[text](url)`; false keeps link text only. |
+| `web` | `html.links` | true | Keep hrefs as `[text](url)`; false keeps link text only. |
+| | `http.links` | true | Keep hrefs when HTML bodies become markdown. |
+| | `http.drop_headers` | built-in list | Response headers (lowercase) that tell an agent nothing. |
+| | `http.json` | | Crusher options for JSON bodies. |
+| | `aria.max_items`, `aria.head`, `aria.tail` | 20, 10, 4 | Browser snapshots: runs of like siblings keep head, tail and query matches. |
+| | `search.max_links` | 12 | Web search results: most links kept per search; over it the best matches of the query stay. |
 | `doc` | `max_code_lines` | 40 | Longer code blocks keep head and tail. |
 | | `max_tokens` | 5200 | Longer markdown is fitted by whole sections, query matches first. |
 | | `man_drop` | built-in list | Man page sections dropped as boilerplate. |
@@ -265,7 +280,6 @@ rows, query matches) and mark every gap.
 | | `idle` | 5m | Free the model and its GPU memory after this long without a paragraph; the next one reloads it. `0` keeps it loaded. |
 | `test` | `coverage_below` | 80 | Coverage reports list files under this percent; the rest are counted. |
 | `data` | `max_output_lines` | 30 | Notebook cell text outputs keep head and tail; tracebacks stay. |
-| `aria` | `max_items`, `head`, `tail` | 20, 10, 4 | Browser snapshots: runs of like siblings keep head, tail and query matches. |
 | `trace` | `max_period`, `min_repeats` | 12, 3 | Stack-trace frame cycles up to this long, repeated this often, show once with a count. |
 | | `min_goroutines` | 3 | Goroutines on one stack shown once with the others' ids. |
 | | `min_frames` | 3 | Shortest run of runtime or framework frames shown as a count. |
@@ -274,7 +288,7 @@ rows, query matches) and mark every gap.
 | `pkg` | `tree_depth` | 5 | Dependency trees: packages deeper than this are counted, not listed; packages leading to a query term stay. |
 | `task` | — | | No options. |
 
-#### The JSON crusher (`json`, and `json:` under `data`, `cloud`, `http`)
+#### The JSON crusher (`json`, and `json:` under `data`, `cloud`, `web.http`)
 
 | Option | Default | Meaning |
 |---|---|---|
