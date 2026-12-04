@@ -1,4 +1,4 @@
-status: blocked
+status: todo
 kind: chore
 commit: docs(harness): record cold-cache history share
 scope: .harness/backlog.md
@@ -15,4 +15,4 @@ Design costs to state before any build: the proxy has no session id (`backlog.md
 ## Do
 Per transcript, measure the share of context held by `tool_use` inputs and old results on requests after a TTL gap or compaction. Upper bound = that share x rewrite cost. Record under Measured in `.harness/backlog.md`.
 
-Blocked: needs USER APPROVAL (reopens a dropped direction, may cost API money).
+Approved 2026-12-04: read-only over local transcripts, no API calls.

@@ -1,4 +1,4 @@
-status: blocked
+status: todo
 kind: feature
 commit: refactor(payload): one source for family from type
 scope: payload/**,internal/detect/**,filter/historyfilter/**,internal/mcptool/**
@@ -13,3 +13,5 @@ CORE CONTRACT CHANGE (`payload/`): needs explicit user approval.
 One derived fact, computed not stored. Rejected: a stored family field beside the type.
 
 Acceptance: `make check`.
+
+Core change approved 2026-12-04.

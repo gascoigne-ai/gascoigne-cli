@@ -1,4 +1,4 @@
-status: blocked
+status: todo
 kind: feature
 commit: refactor(web): one web optimizer with a dialect table
 scope: optimizer/**,internal/registry/**,configs/**,testdata/eval/**,.harness/architecture/**
@@ -14,3 +14,5 @@ User approval needed before starting (config keys and registry change). Keep old
 Write the design note with the dialect table structure and the per-dialect config; access pattern: lookup by detected type, ~5 rows; rejected: one package per dialect; revisit when rows pass ~15.
 
 Acceptance: `make check`, `make eval` (no savings regression).
+
+Approved 2026-12-04: implement with a migration for the old config keys.

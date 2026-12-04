@@ -1,4 +1,4 @@
-status: blocked
+status: todo
 kind: feature
 commit: refactor(component): shared optimizer factory helper
 scope: component/**,optimizer/**,.harness/architecture/**
@@ -14,3 +14,5 @@ CORE CONTRACT CHANGE (`component/`): needs explicit user approval before editing
 No new state: a constructor helper over the existing `component.NewFactory`. Rejected: a registry-wide generic repository.
 
 Acceptance: `make check`, `make eval`.
+
+Core change approved 2026-12-04.

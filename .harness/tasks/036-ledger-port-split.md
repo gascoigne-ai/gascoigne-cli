@@ -1,4 +1,4 @@
-status: blocked
+status: todo
 kind: feature
 commit: refactor(component): split the Ledger port
 scope: component/**,extension/ledger/**,internal/service/**,internal/mcptool/**,.harness/architecture/**
@@ -16,3 +16,5 @@ CORE CONTRACT CHANGE: needs explicit user approval. Persisted ledger format and 
 Write the design note: access pattern per caller (receivers write, reports read, retrieve reads raw), the structures chosen, the rejected single wide port, and the signal to revisit.
 
 Acceptance: `make check`, `make eval`, `SUITES=ledger make eval`.
+
+Core change approved 2026-12-04. The audit report still goes to the user before any change.
