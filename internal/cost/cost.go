@@ -69,7 +69,7 @@ func written(id, tok string, in, out, read float64) Model {
 }
 
 // PricesChecked is the day Models was last compared with PriceSources.
-const PricesChecked = "2026-11-16"
+const PricesChecked = "2026-12-04"
 
 // PriceSources are the providers' official pricing pages Models is read from.
 var PriceSources = []string{
@@ -82,12 +82,12 @@ var PriceSources = []string{
 // PricesChecked).
 //
 // Tiers by prompt length (Haiku 5.5 over 100k, gpt-5.x over 272k, Gemini Pro
-// over 200k) take the short-context price. Promotions in force: gpt-5.6-sol
-// (through 2026-11-30), gemini-4-argon and gemini-4-carbon (doubling on
-// 2026-12-01), gemini-3.8-flash and gemini-3.6-flash (doubling on
-// 2027-01-01). IDs match by prefix, so dated or suffixed variants
-// (claude-opus-5-5[1m]) find their model; variants priced apart (-pro, -lite,
-// -terra) need their own row.
+// over 200k) take the short-context price. Promotions in force: gpt-6-rosalind
+// and gpt-6-astra-law (at least through 2026-12-31), gemini-3.8-flash and
+// gemini-3.6-flash (doubling on 2027-01-01). A model its pricing page no longer
+// lists keeps its last price and says so on its row. IDs match by prefix, so
+// dated or suffixed variants (claude-opus-5-5[1m]) find their model; variants
+// priced apart (-pro, -lite, -terra) need their own row.
 var Models = []Model{
 	claude("claude-fable-5-2", "claude", 8, 40, 0.20),
 	claude("claude-mythos-5-2", "claude", 8, 40, 0.20),
@@ -110,9 +110,9 @@ var Models = []Model{
 	claude("claude-opus-4-1", "claude-legacy", 15, 75, 1.50),
 	claude("claude-opus-4", "claude-legacy", 15, 75, 1.50), // dated IDs (claude-opus-4-2025...); the versioned IDs above are longer, so they win
 	claude("claude-sonnet-4", "claude-legacy", 3, 15, 0.30),
-	claude("claude-3-5-haiku", "claude-legacy", 0.80, 4, 0.08), // Anthropic names this one with the version first
+	claude("claude-3-5-haiku", "claude-legacy", 0.80, 4, 0.08), // Anthropic names this one with the version first; retired 2026-02-19, no longer on the pricing page
 	written("gpt-6-cyber", "o200k", 20, 100, 2.00),
-	written("gpt-6-rosalind", "o200k", 15, 75, 1.50),
+	written("gpt-6-rosalind", "o200k", 10, 50, 1.00),
 	automatic("gpt-6-astra-law", "o200k", 10, 50, 1.00), // promotional through 2026-12-31
 	written("gpt-6-astra", "o200k", 10, 50, 1.00),
 	written("gpt-6.1-sol", "o200k", 2, 10, 0.10),
@@ -120,7 +120,7 @@ var Models = []Model{
 	written("gpt-6.1-terra", "o200k", 1, 5, 0.05),
 	written("gpt-6-luna", "o200k", 0.10, 0.50, 0.01),
 	written("gpt-5.6-cyber", "o200k", 12.5, 75, 1.25),
-	written("gpt-5.6-sol", "o200k", 4, 20, 0.40),
+	written("gpt-5.6-sol", "o200k", 5, 30, 0.50),
 	written("gpt-5.6-terra", "o200k", 2, 12, 0.20),
 	written("gpt-5.6-luna", "o200k", 0.20, 1.20, 0.02),
 	automatic("gpt-5.5-pro", "o200k", 30, 180, 30),
@@ -137,9 +137,9 @@ var Models = []Model{
 	automatic("gpt-5-mini", "o200k", 0.25, 2, 0.025),
 	automatic("gpt-5-nano", "o200k", 0.05, 0.40, 0.005),
 	automatic("gpt-5", "o200k", 1.25, 10, 0.125),
-	// Promotional until 2026-11-30; from 2026-12-01 both Argon and Carbon are 4, 20, 0.20.
-	automatic("gemini-4-carbon", "gemini", 2, 10, 0.10),
-	automatic("gemini-4-argon", "gemini", 2, 10, 0.10),
+	// Argon is deprecated: from 2026-12-15 its requests go to Carbon at Carbon's rates.
+	automatic("gemini-4-carbon", "gemini", 4, 20, 0.20),
+	automatic("gemini-4-argon", "gemini", 4, 20, 0.20),
 	// Promotional until 2026-12-31; from 2027-01-01 the two Flash models are 1.50, 7.50, 0.15.
 	automatic("gemini-4-hydrogen", "gemini", 1.50, 7.50, 0.075),
 	automatic("gemini-3.8-flash", "gemini", 0.75, 3.75, 0.075),
@@ -148,9 +148,9 @@ var Models = []Model{
 	automatic("gemini-3.1-flash-lite", "gemini", 0.25, 1.50, 0.025),
 	automatic("gemini-3-flash", "gemini", 0.50, 3, 0.05),
 	automatic("gemini-3.1-pro", "gemini", 2, 12, 0.20),
-	automatic("gemini-2.5-pro", "gemini", 1.25, 10, 0.125),
+	automatic("gemini-2.5-pro", "gemini", 1.25, 10, 0.125), // shut down 2026-12-01, no longer on the pricing page
 	automatic("gemini-2.5-flash-lite", "gemini", 0.10, 0.40, 0.01),
-	automatic("gemini-2.5-flash", "gemini", 0.30, 2.50, 0.03),
+	automatic("gemini-2.5-flash", "gemini", 0.30, 2.50, 0.03), // shut down 2026-12-01, no longer on the pricing page
 }
 
 // Lookup finds a model by exact ID, else by the longest ID prefixing it. The

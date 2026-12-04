@@ -49,6 +49,28 @@ func TestLookup(t *testing.T) {
 	}
 }
 
+func TestPricesThatMovedInTheDecemberRefresh(t *testing.T) {
+	tests := []struct {
+		id                                   string
+		input, output, cacheWrite, cacheRead float64
+	}{
+		{"gpt-5.6-sol", 5, 30, 6.25, 0.50},
+		{"gpt-6-rosalind", 10, 50, 12.50, 1.00},
+		{"gemini-4-carbon", 4, 20, 4, 0.20},
+		{"gemini-4-argon", 4, 20, 4, 0.20},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id, func(t *testing.T) {
+			want := Model{ID: tt.id, Input: tt.input, Output: tt.output, CacheWrite: tt.cacheWrite, CacheRead: tt.cacheRead}
+			got, _ := Lookup(tt.id)
+			want.Tokenizer = got.Tokenizer
+			if got != want {
+				t.Fatalf("Lookup(%q) = %+v, want %+v", tt.id, got, want)
+			}
+		})
+	}
+}
+
 func TestEveryModelHasATokenizerAndAgentDefaultsExist(t *testing.T) {
 	for _, m := range Models {
 		if _, ok := Tokenizers[m.Tokenizer]; !ok {
