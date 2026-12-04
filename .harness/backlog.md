@@ -288,6 +288,13 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
     byte-identical on every warm request after it; an in-memory LRU does not guarantee that across a restart.
     Retry with `replay` on the transcripts with TTL misses, with a real fold in place of whole removal.
 
+- Folding whitespace-only diff hunks (2026-12-04, design pass over `git log -p` of this repo, 617 commits,
+  10513 hunks; not implemented). One hunk was truly whitespace-only (a gofmt realignment), about 80 tokens or
+  0.003 points of the fixtures suite against the 0.2 point stop rule. Comparing a whole hunk with whitespace
+  removed matched 7 hunks, 6 of them real changes (line moves, a reorder, a string literal, blank-line
+  deletions). Retry only with a capture where whole-hunk re-indents of a brace language are common, with a
+  line-by-line rule and a file type allowlist.
+
 ## Tried and dropped
 Measured; don't retry without new data.
 - Truncate budget 5000 instead of 10000 (2026-11-18): `gascoigne replay -sessions 25` with
