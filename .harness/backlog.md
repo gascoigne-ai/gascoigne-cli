@@ -213,6 +213,20 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   (+0.08%). Real tool results rarely hit the caps or repeat in words, so none of these moves much; the
   fixture gains (log/app 1099→806) come from long synthetic-shape logs. Keep drain off by default.
 
+- Folding runs under 3 lines in the proxy (2026-12-04, `gascoigne replay`, built-in config, on the 25 newest
+  non-subagent Claude Code transcripts idle for an hour: 1221 requests, 707057 raw tool-result tokens, the same
+  files each run; `-set receivers.httpproxy.fold_min_lines=N`). N=3 (default): 690690 out, 44 results folded,
+  message input $38.62. N=2: 687677 out (−3013, 0.43% of raw), 110 folded, $38.60. N=1: 684783 out (−5907,
+  0.84%), 111 folded, $38.58 (−$0.04, 0.11%). N=0 (off): 696661 out, $38.70. No unstable messages in any run.
+  The newest 25 idle files of any kind, as `-sessions 25` would pick them (12 are subagent transcripts, whose
+  sidechain lines replay skips): 828 requests, 414174 raw; N=3/2/1 out 402762 / 400652 (−0.51%) / 398630
+  (−1.00%), message input $31.95 / $31.93 / $31.91.
+  Nearly all of the extra saving is boilerplate lines repeated across `Agent` async launch notices (5566 of the
+  5907 tokens at N=1). Overlapping searches, the motive, gain little: Bash −219 (0.03%) at N=2 and −341 (0.05%)
+  at N=1, no other tool changed. Not under the 0.5% drop threshold at N=1, so not listed as dropped; the default stays 3.
+  Retry as a narrow change for the launch notices rather than a lower `fold_min_lines` for every tool; whether
+  an agent is hurt by pointers in place of those lines or of single lines is unmeasured.
+
 ## Tried and dropped
 Measured; don't retry without new data.
 - Truncate budget 5000 instead of 10000 (2026-11-18): `gascoigne replay -sessions 25` with
