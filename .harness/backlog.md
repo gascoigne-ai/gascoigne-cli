@@ -227,6 +227,20 @@ autonomous loop goes in `tasks/`; the practices every change should follow are i
   Retry as a narrow change for the launch notices rather than a lower `fold_min_lines` for every tool; whether
   an agent is hurt by pointers in place of those lines or of single lines is unmeasured.
 
+- The 10-19 token band under the 20-token hint floor (`minSaving`, 2026-12-04, read-only copy of one real
+  ledger, 15.5 days from 2026-11-18, 20671 events). The event columns cannot show it (a rejected run records
+  out = in), but the reason `saved N tokens (in → out) < 20, …` keeps the would-be figures. It exists only for
+  runs under the floor: 1029 events, of which 237 would have grown, 72 saved 0, 410 saved 1-9 and 310 saved
+  10-19 (258 `exec`, 43 `hook`, 9 `cli`), 4476 tokens in all. The hint cost is not stored: `tokens.Estimate` of
+  `[raw:<id>]` averages 8.7 tokens over the ledger's 4128 stored ids, 9.7 with its line break. Net of that the
+  band is worth about 1450-1760 tokens, or 2800-3400 per 30 days: 0.05-0.06% of the 2.88M tokens optimized runs
+  saved in the window. At the dollar rate of the short-run fold replay above (roughly $7-13 per million
+  tool-result tokens, a different sample) that is under $0.05 a month, far below the $0.7 of the hint wording
+  entry. Not counted: re-fetches of newly shortened output (they lower the gain), and for line-numbered proxy
+  Reads the numbers restored on kept lines only (the real saving is at least the one recorded, so some events
+  belong higher). The margin to $0.7 is wide. All of the window postdates the short hint (`87f4089`). No code
+  change; `minSaving` stays 20. Retry if a ledger shows the band many times larger.
+
 ## Tried and dropped
 Measured; don't retry without new data.
 - Truncate budget 5000 instead of 10000 (2026-11-18): `gascoigne replay -sessions 25` with
