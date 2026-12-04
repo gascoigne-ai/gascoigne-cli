@@ -30,7 +30,8 @@ whose sniffer matches: `cat deploy.yaml` with manifests → `k8s/manifest`, a sa
 
 - `internal/detect/matrix_test.go` requires a command example for every dialect with command patterns,
   and a content example (an eval fixture) for every dialect with a sniffer.
-- `detect.Family` / `detect.Dialect` split a type.
+- `detect.Family` / `detect.Dialect` split a type. `detect.Family` forwards to `payload.Family`, the one source of
+  family from type.
 - `detect.Command` names commands for stats; leading `cd`/`export` steps of a list are skipped.
 - A file reader (`cat`, `head`, `sed`, …) is typed by the files it names. When they have different types
   (`cat src/index.ts package.json`) `FromCmd` returns "" and the text is sniffed, so the json optimizer is not

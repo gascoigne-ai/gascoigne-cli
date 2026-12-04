@@ -3,6 +3,8 @@ package detect
 import (
 	"slices"
 	"testing"
+
+	"github.com/gascoigne-ai/gascoigne-cli/payload"
 )
 
 func TestFromCmd(t *testing.T) {
@@ -311,6 +313,14 @@ func TestOutputFamilies(t *testing.T) {
 		got := OutputFamilies(tt.cmd)
 		if len(got) != len(tt.want) || (len(got) > 0 && !slices.Equal(got, tt.want)) {
 			t.Errorf("OutputFamilies(%q) = %v, want %v", tt.cmd, got, tt.want)
+		}
+	}
+}
+
+func TestFamilyMatchesPayload(t *testing.T) {
+	for _, typ := range []string{"test/jest", "pkg", "", "a/b/c"} {
+		if got, want := Family(typ), payload.Family(typ); got != want {
+			t.Errorf("Family(%q) = %q, payload.Family = %q", typ, got, want)
 		}
 	}
 }

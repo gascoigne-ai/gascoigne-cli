@@ -123,12 +123,18 @@ func (p *Payload) Rewrite(fn func(block Block) (string, error), types ...string)
 	return nil
 }
 
+// Family is the family part of a type: "test" for "test/jest".
+func Family(typ string) string {
+	family, _, _ := strings.Cut(typ, "/")
+	return family
+}
+
 // RewriteFamily is Rewrite for every block whose type belongs to family: the
 // part before the "/" of "family/dialect". fn returns b.Text to leave a block
 // as it is. Optimizers that handle a family and pick the dialect themselves use it.
 func (p *Payload) RewriteFamily(fn func(block Block) (string, error), family string) error {
 	for i, b := range p.Blocks {
-		if f, _, _ := strings.Cut(b.Type, "/"); f != family {
+		if Family(b.Type) != family {
 			continue
 		}
 		text, err := fn(b)

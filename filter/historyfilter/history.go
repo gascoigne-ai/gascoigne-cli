@@ -85,7 +85,7 @@ func (f *Filter) gentleFamily(ctx context.Context, data *payload.Payload) (strin
 		return "", err
 	}
 	for _, b := range data.Blocks {
-		if fam, _, _ := strings.Cut(b.Type, "/"); fams[fam] {
+		if fam := payload.Family(b.Type); fams[fam] {
 			return fam, nil
 		}
 	}

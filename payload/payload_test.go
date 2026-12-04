@@ -50,6 +50,20 @@ func TestRewrite(t *testing.T) {
 	}
 }
 
+func TestFamily(t *testing.T) {
+	tests := []struct{ typ, want string }{
+		{"test/jest", "test"},
+		{"pkg", "pkg"},
+		{"", ""},
+		{"a/b/c", "a"},
+	}
+	for _, tt := range tests {
+		if got := Family(tt.typ); got != tt.want {
+			t.Errorf("Family(%q) = %q, want %q", tt.typ, got, tt.want)
+		}
+	}
+}
+
 func TestRewriteFamily(t *testing.T) {
 	p := &Payload{Blocks: []Block{{Text: "a", Type: "pkg/npm"}, {Text: "b", Type: "pkg"}, {Text: "c", Type: "pkgx/y"}, {Text: "d"}}}
 	err := p.RewriteFamily(func(block Block) (string, error) { return block.Text + "!", nil }, "pkg")

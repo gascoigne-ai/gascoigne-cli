@@ -10,6 +10,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/gascoigne-ai/gascoigne-cli/payload"
 )
 
 // Hints is what the caller knows about a text besides its content.
@@ -61,8 +63,7 @@ func refine(generic, text string) string {
 
 // Family is the family part of a type: "test" for "test/jest".
 func Family(typ string) string {
-	family, _, _ := strings.Cut(typ, "/")
-	return family
+	return payload.Family(typ)
 }
 
 // Matches reports whether list names typ or its family.
