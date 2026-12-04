@@ -1,7 +1,7 @@
 status: todo
 kind: feature
 commit: refactor(payload): one source for family from type
-scope: payload/**,internal/detect/**,filter/historyfilter/**,internal/mcptool/**
+scope: payload/**,internal/detect/**,filter/historyfilter/**,.harness/architecture/**
 
 # payload.Family as the single source
 
