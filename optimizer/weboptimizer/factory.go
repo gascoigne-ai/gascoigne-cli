@@ -1,8 +1,6 @@
 package weboptimizer
 
 import (
-	"context"
-
 	"github.com/gascoigne-ai/gascoigne-cli/component"
 	"github.com/gascoigne-ai/gascoigne-cli/internal/compress/jsonx"
 )
@@ -14,7 +12,7 @@ const (
 
 // NewFactory returns the factory that builds the "web" optimizer and puts it in the "web" family.
 func NewFactory() component.Factory {
-	return component.NewFactory(component.KindOptimizer, typ,
+	return component.NewOptimizerFactory(typ, family,
 		func() *Config {
 			return &Config{
 				HTML: HTMLConfig{Links: true},
@@ -32,8 +30,5 @@ func NewFactory() component.Factory {
 				Search: SearchConfig{MaxLinks: 12},
 			}
 		},
-		func(_ context.Context, _ component.Settings, cfg *Config) (component.Component, error) {
-			return &Optimizer{cfg: cfg}, nil
-		},
-		component.WithFamily(family))
+		func(cfg *Config) component.Component { return &Optimizer{cfg: cfg} })
 }

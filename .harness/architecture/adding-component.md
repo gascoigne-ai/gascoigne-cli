@@ -4,11 +4,16 @@ See skill `add-component`. Package shape:
 
 ```
 <kind>/<name><kind>/
-  factory.go   NewFactory() via component.NewFactory, const typ
+  factory.go   NewFactory() via component.NewFactory (optimizers: component.NewOptimizerFactory
+               unless they need Settings or can fail), const typ
   config.go    Config struct with yaml tags + Validate() if constraints
   <name>.go    implementation (package doc here)
   <name>_test.go
 ```
+
+An optimizer whose constructor needs only its config builds its factory with
+`component.NewOptimizerFactory(typ, family, defaults, build)`. One that needs `component.Settings`
+or can fail to build uses `component.NewFactory` with `component.WithFamily(family)`.
 
 Then one line in `internal/registry/registry.go`.
 

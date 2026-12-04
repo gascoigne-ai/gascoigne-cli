@@ -1,10 +1,6 @@
 package k8soptimizer
 
-import (
-	"context"
-
-	"github.com/gascoigne-ai/gascoigne-cli/component"
-)
+import "github.com/gascoigne-ai/gascoigne-cli/component"
 
 const (
 	typ    = "k8s"
@@ -13,12 +9,9 @@ const (
 
 // NewFactory returns the factory that builds the "k8s" optimizer and puts it in the "k8s" family.
 func NewFactory() component.Factory {
-	return component.NewFactory(component.KindOptimizer, typ,
+	return component.NewOptimizerFactory(typ, family,
 		func() *Config {
 			return &Config{MaxItems: 15, MaxRows: 30, MaxCell: 60, NotesLines: 8}
 		},
-		func(_ context.Context, _ component.Settings, cfg *Config) (component.Component, error) {
-			return &Optimizer{cfg: cfg}, nil
-		},
-		component.WithFamily(family))
+		func(cfg *Config) component.Component { return &Optimizer{cfg: cfg} })
 }

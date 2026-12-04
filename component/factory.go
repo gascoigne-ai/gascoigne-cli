@@ -53,3 +53,10 @@ func (f factory[C]) Family() string     { return f.family }
 func (f factory[C]) Create(ctx context.Context, set Settings, cfg any) (Component, error) {
 	return f.create(ctx, set, cfg.(*C))
 }
+
+// NewOptimizerFactory builds the Factory of an optimizer whose constructor needs only its config.
+// An optimizer that needs Settings or can fail to build uses NewFactory.
+func NewOptimizerFactory[C any](typ, family string, defaults func() *C, build func(*C) Component) Factory {
+	create := func(_ context.Context, _ Settings, cfg *C) (Component, error) { return build(cfg), nil }
+	return NewFactory(KindOptimizer, typ, defaults, create, WithFamily(family))
+}

@@ -1,10 +1,6 @@
 package taskoptimizer
 
-import (
-	"context"
-
-	"github.com/gascoigne-ai/gascoigne-cli/component"
-)
+import "github.com/gascoigne-ai/gascoigne-cli/component"
 
 const (
 	typ    = "task"
@@ -13,10 +9,7 @@ const (
 
 // NewFactory returns the factory that builds the "task" optimizer and puts it in the "task" family.
 func NewFactory() component.Factory {
-	return component.NewFactory(component.KindOptimizer, typ,
+	return component.NewOptimizerFactory(typ, family,
 		func() *Config { return &Config{} },
-		func(context.Context, component.Settings, *Config) (component.Component, error) {
-			return Optimizer{}, nil
-		},
-		component.WithFamily(family))
+		func(*Config) component.Component { return Optimizer{} })
 }
