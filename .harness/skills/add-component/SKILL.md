@@ -10,21 +10,25 @@ to make a component work — if you think you must, stop and ask the user.
 
 ## Steps
 1. Package `<kind>/<name><kind>/` at repo root (optimizers: `optimizer/<name>optimizer/`
-   and `component.WithFamily(family)` in the factory — see `architecture/families.md`) — never under `internal/`; import
+   with a family, see `architecture/families.md`) — never under `internal/`; import
    `component`, `payload`, `tokens`, the `internal/` libs (e.g. `compress`, `detect`) and stdlib/approved deps, never the
    engine `internal/{config,router,service,registry}` (`make imports` enforces) (e.g. `optimizer/jsonoptimizer/`).
-2. `factory.go`:
+2. `factory.go`, for an optimizer whose constructor needs only its config:
    ```go
-   const typ = "json"
+   const (
+   	typ    = "json"
+   	family = "data"
+   )
 
    func NewFactory() component.Factory {
-   	return component.NewFactory(component.KindOptimizer, typ,
+   	return component.NewOptimizerFactory(typ, family,
    		func() *Config { return &Config{ /* defaults */ } },
-   		func(_ context.Context, set component.Settings, cfg *Config) (component.Component, error) {
-   			return &Optimizer{cfg: cfg}, nil
-   		})
+   		func(cfg *Config) component.Component { return &Optimizer{cfg: cfg} })
    }
    ```
+   Other kinds, and optimizers that need `component.Settings` or can fail to build, use
+   `component.NewFactory(kind, typ, defaults, create)`; such an optimizer also passes
+   `component.WithFamily(family)`.
 3. `config.go`: `Config` with `yaml:"snake_case"` tags, documented fields, `Validate() error`
    when there are constraints. Defaults live in the factory, not in Validate.
 4. `<name>.go`: package doc comment; struct embeds `component.Nop` unless it needs lifecycle;

@@ -41,7 +41,7 @@ Example: a new test runner, `mytest`.
 
 ```
 optimizer/<name>optimizer/
-  factory.go     NewFactory() via component.NewFactory, const typ, component.WithFamily
+  factory.go     NewFactory() via component.NewOptimizerFactory, const typ and family
   config.go      Config with yaml tags, documented fields, Validate() for constraints
   <name>.go      the engine (package doc comment here)
   <name>_test.go table-driven, real-shaped inputs
@@ -49,16 +49,20 @@ optimizer/<name>optimizer/
 
 ```go
 // factory.go
-const typ = "mything"
+const (
+	typ    = "mything"
+	family = "mything"
+)
 
 func NewFactory() component.Factory {
-	return component.NewFactory(component.KindOptimizer, typ,
+	return component.NewOptimizerFactory(typ, family,
 		func() *Config { return &Config{MaxRows: 30} }, // defaults live here
-		func(_ context.Context, set component.Settings, cfg *Config) (component.Component, error) {
-			return &Optimizer{cfg: cfg}, nil
-		}, component.WithFamily("mything"))
+		func(cfg *Config) component.Component { return &Optimizer{cfg: cfg} })
 }
 ```
+
+An optimizer that needs `component.Settings` or can fail to build uses
+`component.NewFactory(component.KindOptimizer, typ, defaults, create, component.WithFamily(family))`.
 
 ```go
 // mything.go
