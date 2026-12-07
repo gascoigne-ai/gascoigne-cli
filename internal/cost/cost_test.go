@@ -49,6 +49,39 @@ func TestLookup(t *testing.T) {
 	}
 }
 
+func TestPricesAddedOrRedirected(t *testing.T) {
+	tests := []struct {
+		id                                   string
+		input, output, cacheWrite, cacheRead float64
+	}{
+		{"gpt-6.2-astra", 8, 40, 10, 0.40},
+		{"gpt-6.2-astra-law", 8, 40, 10, 0.40},
+		{"gpt-6.2-astra-healthcare", 8, 40, 10, 0.40},
+		{"gpt-6.2-sol", 2, 10, 2.50, 0.10},
+		{"gpt-6.2-sol-healthcare", 2, 10, 2.50, 0.10},
+		// These list no cache write price, unlike the models they are named after.
+		{"gpt-6-astra-healthcare", 10, 50, 10, 1.00},
+		{"gpt-6.1-sol-healthcare", 2, 10, 2, 0.10},
+		{"gpt-5.5-cyber-preview", 12.5, 75, 12.5, 1.25},
+		{"gpt-rosalind-research", 5, 25, 5, 0.50},
+		{"gpt-rosalind-discovery", 5, 25, 5, 0.50},
+		{"chat-latest", 5, 30, 5, 0.50},
+		{"gemini-4-neon", 3, 15, 3, 0.15},
+		// Google routes these to another model and bills its rates.
+		{"gemini-2.5-pro", 0.75, 3.75, 0.75, 0.075},
+		{"gemini-2.5-flash", 0.30, 2.50, 0.30, 0.03},
+		{"gemini-3.7-flash", 0.75, 3.75, 0.75, 0.075},
+		{"gemini-3.5-flash", 0.75, 3.75, 0.75, 0.075},
+		{"gemini-3.5-flash-lite", 0.30, 2.50, 0.30, 0.03},
+	}
+	for _, tt := range tests {
+		m, ok := Lookup(tt.id)
+		if !ok || m.Input != tt.input || m.Output != tt.output || m.CacheWrite != tt.cacheWrite || m.CacheRead != tt.cacheRead {
+			t.Errorf("Lookup(%q) = %+v, %v; want %v/%v write %v read %v", tt.id, m, ok, tt.input, tt.output, tt.cacheWrite, tt.cacheRead)
+		}
+	}
+}
+
 func TestPricesThatMovedInTheDecemberRefresh(t *testing.T) {
 	tests := []struct {
 		id                                   string
