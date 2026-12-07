@@ -46,6 +46,8 @@ type Step struct {
 	Files  map[string][]Check // path under the working dir -> checks over its content
 	Gone   []string           // paths (with ${home} etc.) that must not exist after the step
 	MCP    []Call             // Run starts an MCP server on stdio; stdout is then its tool names
+	// Eventually runs the step again until it passes, for what a background process does.
+	Eventually bool
 }
 
 // Built-in variables for Run, Env values and Files keys: ${root} ${home} ${work} ${bin} ${record}
@@ -85,12 +87,21 @@ func runScenario(t *testing.T, scenario Scenario) {
 	box := newSandbox(t, scenario)
 	for number, step := range scenario.Steps {
 		result := box.run(t, step)
-		if err := box.verify(step, result); err != nil {
+		err := box.verify(step, result)
+		for deadline := time.Now().Add(eventually); step.Eventually && err != nil && time.Now().Before(deadline); {
+			time.Sleep(50 * time.Millisecond)
+			result = box.run(t, step)
+			err = box.verify(step, result)
+		}
+		if err != nil {
 			t.Fatalf("%s\nstep %d: %s\n%v\nexit %d\nstdout:\n%s\nstderr:\n%s\nsandbox: %s",
 				scenario.Name, number+1, step.Run, err, result.exit, result.stdout, result.stderr, box.root)
 		}
 	}
 }
+
+// eventually is how long an Eventually step may take to pass.
+const eventually = 10 * time.Second
 
 // sandbox is a private HOME, XDG tree, working dir and bin dir for one scenario.
 type sandbox struct {

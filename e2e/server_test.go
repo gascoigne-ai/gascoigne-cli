@@ -14,13 +14,14 @@ var _ = group("server",
 	}},
 	Scenario{Name: "dashboard starts the server and prints its address", Slow: true, Server: true, Steps: []Step{
 		{Run: "gascoigne dashboard", Stdout: []Check{Like(`^gascoigne dashboard: http://127\.0\.0\.1:\d+\n$`)}},
-		{Run: "gascoigne server status", Stdout: []Check{Has("running on")}},
+		{Run: "gascoigne server status", Stdout: []Check{Has("gascoigne server: running on")}},
 	}},
 	Scenario{Name: "exec starts the server and uses it", Slow: true, Server: true, Files: map[string]string{
 		"out.txt": failingGoTest},
 		Steps: []Step{
 			{Run: "gascoigne exec -- emit out.txt", Stdout: []Check{ShorterThan("out.txt")}},
-			{Run: "gascoigne server status", Stdout: []Check{Has("running on")}},
+			// exec does not wait for the server it starts.
+			{Run: "gascoigne server status", Eventually: true, Stdout: []Check{Has("gascoigne server: running on")}},
 		}},
 	Scenario{Name: "GASCOIGNE_SERVER=off never starts the server", Slow: true, Server: true,
 		Files: map[string]string{"out.txt": failingGoTest},
