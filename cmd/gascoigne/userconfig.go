@@ -65,6 +65,7 @@ func configFile(path string) ([]byte, error) {
 	}
 	if own && !bytes.Equal(over, configs.User) {
 		over = refreshTemplate(path, over)
+		migrateUserConfig(path, over)
 		if bad := unknownSettings(over); len(bad) > 0 {
 			return nil, fmt.Errorf("config %s: not settings in this version: %s; gascoigne config -upgrade drops them (old file kept as .bak)", path, strings.Join(bad, ", "))
 		}
@@ -219,6 +220,33 @@ func refreshTemplate(path string, data []byte) []byte {
 	}
 	fmt.Fprintf(os.Stderr, "gascoigne: updated %s to this version's settings (none of yours were set)\n", path)
 	return configs.User
+}
+
+// migrateUserConfig rewrites the user's config when it still names a setting
+// that has been renamed, so nobody has to run config -upgrade. It leaves the
+// file alone when the rewrite would drop a setting or replace a symlink. Loading
+// migrates in memory either way, so a failure here is not reported.
+func migrateUserConfig(path string, data []byte) {
+	var doc yaml.Node
+	if yaml.Unmarshal(data, &doc) != nil || !hasSettings(&doc) {
+		return
+	}
+	if renamed, err := configs.Migrate(doc.Content[0]); err != nil || len(renamed) == 0 {
+		return
+	}
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return
+	}
+	out, renamed, dropped, err := upgradeConfig(data)
+	if err != nil || len(dropped) > 0 {
+		return
+	}
+	backup, err := writeWithBackup(path, ".bak", data, out, info.Mode().Perm())
+	if err != nil {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "gascoigne: rewrote %s on the new setting names%s; to go back to an older gascoigne, restore %s\n", path, renamedNote(renamed), backup)
 }
 
 // writeUserConfig creates path from the template unless it exists.

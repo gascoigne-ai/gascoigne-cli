@@ -16,6 +16,11 @@
 - Upgrades: a later version refreshes a file that sets nothing. `config -upgrade`
   (`configupgrade.go`) rebuilds one with settings on the new template (unknown ones dropped and
   named, old file `.bak`). An unknown setting fails up front, naming the upgrade.
+- Auto-migration (`migrateUserConfig`, called by `configFile`): the user's own file is rewritten the same
+  way on first load when `configs.Migrate` renames anything in it. Skipped when the rewrite would drop a
+  setting or the path is a symlink; never for `-config`, `$GASCOIGNE_CONFIG` or `.gascoigne.yaml`.
+  Failures are silent because loading migrates in memory. `writeWithBackup` renames temp files into
+  place: parallel hooks read the file while it is written.
 - Version: `Config.Version` (`version:`, `config.SupportedVersion` = 1) is the format of the file.
   Missing means 1, so files from before the key load under strict decoding. `config.CheckVersion`
   reads it from one file's bytes: `configFile` and `withProject` check each file before overlay so the

@@ -25,9 +25,11 @@ defaults apply on their own; the template part is what goes stale.
 
 - **A file that sets nothing** is refreshed by itself on the next command (the old one is kept
   as `config.yaml.bak`), so new settings show up in it.
-- **A file with settings** is left alone. `gascoigne config -upgrade` rewrites it on the new
-  template, puts your settings below it and drops the ones this version no longer has, naming
-  each. The old file stays as `config.yaml.bak`.
+- **A file with settings** is left alone, unless it names a setting that has been renamed: then
+  the next command rewrites it on the new template with your settings, and keeps the old one as
+  `config.yaml.bak`. Restore that file to go back to an older gascoigne. A symlinked file, or one
+  with a setting this version does not know, is not rewritten. `gascoigne config -upgrade`
+  rewrites on request, dropping the settings this version no longer has and naming each.
 - **A setting this version does not know** stops every command with an error naming it and
   pointing at `config -upgrade`, instead of being ignored.
 - **The `version` key** (`version: 1`, at the top of the template) names the config format. A file

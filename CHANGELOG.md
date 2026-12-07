@@ -11,8 +11,8 @@ One optimizer for web content.
 
 ### In short
 
-- **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading;
-  `gascoigne config -upgrade` rewrites it on the new keys.
+- **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading,
+  and the first run rewrites your `config.yaml` on the new keys (previous file: `config.yaml.bak`).
 
 ### Changed
 
@@ -24,8 +24,11 @@ One optimizer for web content.
 - A chain that names two different web instances (such as `[html/strict, aria]`) refuses to load: define
   one `optimizers.web/<name>` with the settings.
 - Old ids inside a `-set` value (`-set router.default=[html]`) are not rewritten.
-- A config with `web` keys, such as one `config -upgrade` or `upgrade` rewrote, needs this version or
-  later: an older gascoigne or SDK engine fails on it with `unknown type "web"`.
+- The first run rewrites a user `config.yaml` that names an old id, on this version's template with your
+  settings kept. It leaves alone a file given by `-config` or `$GASCOIGNE_CONFIG`, a `.gascoigne.yaml`, a
+  symlink, and a file with a setting this version does not know; those are still read as before.
+- A config with `web` keys needs this version or later: an older gascoigne or SDK engine fails on it with
+  `unknown type "web"`. To go back, restore `config.yaml.bak`.
 - Recorded runs keep the id they ran under, so `gain -by optimizer` shows old and new ids side by side.
 
 ## [0.12.1] - 2026-12-02

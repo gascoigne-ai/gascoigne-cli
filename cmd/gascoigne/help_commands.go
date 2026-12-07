@@ -244,9 +244,9 @@ func dashboardAndDevCommands() []command {
 		{name: "config", args: "[flags]", group: groupDev,
 			summary: "print the effective config, overrides applied; -upgrade moves your settings to a new version",
 			about: "Your config file (~/.config/gascoigne/config.yaml) lists every setting commented out. After an\n" +
-				"upgrade, a file that sets nothing is refreshed by itself; one with settings is left alone, and\n" +
-				"config -upgrade rewrites it on the new template, keeps your settings and drops the ones this\n" +
-				"version no longer has (the old file stays as config.yaml.bak).",
+				"upgrade, a file that sets nothing is refreshed by itself, and so is one that names a renamed\n" +
+				"setting, keeping your settings. config -upgrade rewrites any file on the new template and drops\n" +
+				"the settings this version no longer has. The old file stays as config.yaml.bak.",
 			examples: []string{"gascoigne config -set optimizers.grep.max_per_file=50", "gascoigne config -upgrade"},
 			run:      cmdConfig},
 		{name: "components", group: groupDev,
