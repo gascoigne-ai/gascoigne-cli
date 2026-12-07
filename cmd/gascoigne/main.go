@@ -75,6 +75,11 @@ type common struct {
 	// server: this command optimizes for an agent or user, so it makes sure
 	// the background server (dashboard) runs.
 	server bool
+	// bridge: a long-lived MCP process, which must stay small: its pipeline
+	// runs on the background server only (see forward).
+	bridge bool
+	// restart starts the background server for a bridge; nil means ensureServer.
+	restart func(ctx context.Context, addr, ledgerPath string) error
 	// useServer: payloads go to the background server's warm pipeline when
 	// it serves this build and ledger; else (or when it fails) the pipeline
 	// is built here.
@@ -166,8 +171,9 @@ func (c *common) start(ctx context.Context) (*service.Service, error) {
 		}
 	}
 	opts := service.Options{Logger: log, Attrs: c.attrs}
-	if c.useServer {
+	if c.useServer || c.bridge {
 		opts.Remote = c.remote(data, cfg, log)
+		opts.KeepExtensions = c.bridge
 	}
 	svc, err := service.New(ctx, cfg, withFactories(registry.Factories(), c.factories), opts)
 	if err != nil {
@@ -364,7 +370,7 @@ func serve(ctx context.Context, pipeline string, args []string, register func(*f
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	c.server = true
+	c.server, c.bridge, c.pipeline = true, true, *name
 	c.factories = with(fs.Args(), c.identity())
 	svc, err := c.start(ctx)
 	if err != nil {

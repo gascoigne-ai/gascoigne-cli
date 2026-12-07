@@ -25,6 +25,9 @@ type Options struct {
 	// only receivers and exporters are built, so a short CLI run can hand its
 	// payload to a long-lived process that keeps the rest warm.
 	Remote Remote
+	// KeepExtensions builds the extensions of a Remote service too, for
+	// receivers that read the ledger themselves.
+	KeepExtensions bool
 }
 
 // Remote runs a pipeline's filters, router, optimizers and ledger
@@ -36,6 +39,7 @@ type Service struct {
 	log        *slog.Logger
 	attrs      map[string]string
 	remote     Remote
+	keep       bool // extensions are built although remote is set
 	factories  map[component.Kind]map[string]component.Factory
 	extensions map[component.ID]component.Component
 	filters    map[string]component.Filter
@@ -55,6 +59,7 @@ func New(ctx context.Context, cfg *config.Config, factories []component.Factory,
 		log:        opts.Logger,
 		attrs:      opts.Attrs,
 		remote:     opts.Remote,
+		keep:       opts.KeepExtensions,
 		factories:  map[component.Kind]map[string]component.Factory{},
 		extensions: map[component.ID]component.Component{},
 		filters:    map[string]component.Filter{},
@@ -80,8 +85,13 @@ func New(ctx context.Context, cfg *config.Config, factories []component.Factory,
 }
 
 func (s *Service) build(ctx context.Context, cfg *config.Config) error {
+	if s.remote == nil || s.keep {
+		if err := s.buildExtensions(ctx, cfg); err != nil {
+			return err
+		}
+	}
 	if s.remote == nil {
-		if err := s.buildLocal(ctx, cfg); err != nil {
+		if err := s.buildStages(ctx, cfg); err != nil {
 			return err
 		}
 	}
@@ -116,9 +126,8 @@ func (s *Service) build(ctx context.Context, cfg *config.Config) error {
 	return nil
 }
 
-// buildLocal builds what Pipeline.Optimize needs: extensions (the ledger),
-// filters and optimizers.
-func (s *Service) buildLocal(ctx context.Context, cfg *config.Config) error {
+// buildExtensions builds the extensions; the first ledger among them serves the pipelines.
+func (s *Service) buildExtensions(ctx context.Context, cfg *config.Config) error {
 	for _, id := range slices.Sorted(maps.Keys(cfg.Extensions)) {
 		c, err := s.create(ctx, component.KindExtension, id, cfg.Extensions[id], nil)
 		if err != nil {
@@ -133,6 +142,11 @@ func (s *Service) buildLocal(ctx context.Context, cfg *config.Config) error {
 			s.ledger = l
 		}
 	}
+	return nil
+}
+
+// buildStages builds what Pipeline.Optimize runs.
+func (s *Service) buildStages(ctx context.Context, cfg *config.Config) error {
 	if err := buildAll(ctx, s, component.KindFilter, cfg.Filters, s.filters); err != nil {
 		return err
 	}

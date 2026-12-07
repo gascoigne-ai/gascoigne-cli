@@ -11,11 +11,16 @@ One optimizer for web content.
 
 ### In short
 
+- **MCP processes stay small.** `gascoigne mcp` and `mcp-proxy` now send results to the background
+  server instead of each running the optimizers (and the prose model) itself.
 - **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading,
   and the first run rewrites your `config.yaml` on the new keys (previous file: `config.yaml.bak`).
 
 ### Changed
 
+- `mcp` and `mcp-proxy` optimize on the background server. When it cannot be reached after one restart, a
+  result is passed on unoptimized; an MCP process left running across an upgrade can stay in that state
+  until the agent restarts. `GASCOIGNE_SERVER=off` keeps optimizing inside the process.
 - The four web optimizers are one, `web`, with the settings under `web.html`, `web.http`, `web.aria` and
   `web.search` (was `websearch`). Old ids in config files, `.gascoigne.yaml`, `-set optimizers.…`,
   `-only`, `-disable` and the in-process options are rewritten at load; `config -upgrade` names each rename.

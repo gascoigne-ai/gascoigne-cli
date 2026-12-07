@@ -371,6 +371,23 @@ func TestRemoteOptimizes(t *testing.T) {
 	}
 }
 
+func TestRemoteKeepsExtensions(t *testing.T) {
+	cfg, err := config.Parse([]byte(cfgYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	remote := func(_ context.Context, _ string, data *payload.Payload) (*payload.Payload, error) { return data, nil }
+	// Still no upper/boom factories: filters and optimizers stay unbuilt.
+	s, err := New(t.Context(), cfg, append(registry.Factories(), factory(component.KindExporter, "capture", &capture{})),
+		Options{Remote: remote, KeepExtensions: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Ledger() == nil {
+		t.Fatal("no ledger for the receivers")
+	}
+}
+
 func TestNotSmallerKeepsOriginal(t *testing.T) {
 	s, _ := newService(t, strings.NewReplacer("default: [passthrough]", "default: [grow]", "passthrough: {} }", "passthrough: {}, grow: {} }").Replace(cfgYAML))
 	out := process(t, s, "grow x", "a b c d\n")

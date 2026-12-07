@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gascoigne-ai/gascoigne-cli/component"
@@ -52,6 +53,8 @@ var clientEnv = []string{
 	"GASCOIGNE_SESSION", "GASCOIGNE_AGENT", "GASCOIGNE_MODEL",
 	"GASCOIGNE_SET", "GASCOIGNE_ONLY", "GASCOIGNE_DISABLE",
 	"GASCOIGNE_CONFIG", "GASCOIGNE_SERVER", "GASCOIGNE_SERVER_ADDR",
+	// read by the MCP proxy and hooks themselves, never by a pipeline
+	"GASCOIGNE_MCP_LAZY", "GASCOIGNE_MCP_MODE", "GASCOIGNE_MCP_REVIEW",
 }
 
 // processEnv reports a GASCOIGNE_* variable set that is not in clientEnv.
@@ -72,19 +75,66 @@ func (c *common) remote(data []byte, cfg *config.Config, log *slog.Logger) servi
 		return nil
 	}
 	path, ok := ledgerFile(cfg)
-	if !ok {
+	// A memory ledger is private to this process: a server could not share it.
+	if !ok || ledger.InMemory(path) {
 		return nil
 	}
-	return func(ctx context.Context, pipeline string, input *payload.Payload) (*payload.Payload, error) {
-		out, err := postOptimize(ctx, serverAddr(), optimizeRequest{
+	post := func(ctx context.Context, pipeline string, input *payload.Payload) (*payload.Payload, error) {
+		return postOptimize(ctx, serverAddr(), optimizeRequest{
 			Build: build(), Ledger: path, Config: string(data), Overrides: c.overrides(),
 			Pipeline: pipeline, Payload: input,
 		})
+	}
+	if c.bridge {
+		return c.forward(path, post, log)
+	}
+	return func(ctx context.Context, pipeline string, input *payload.Payload) (*payload.Payload, error) {
+		out, err := post(ctx, pipeline, input)
 		if !errors.Is(err, errUnavailable) {
 			return out, err
 		}
 		log.Debug("optimizing here", "err", err)
 		return c.optimizeLocal(ctx, pipeline, input)
+	}
+}
+
+// restartAfter is how long a bridge waits before starting the server again
+// when that did not help, so each result is not held up by another attempt.
+const restartAfter = time.Minute
+
+// forward is a bridge's pipeline call. It never builds the pipeline: when the
+// server cannot take a payload it starts the server and asks once more, then
+// passes the payload through unchanged.
+func (c *common) forward(ledgerPath string, post service.Remote, log *slog.Logger) service.Remote {
+	restart := c.restart
+	if restart == nil {
+		restart = func(ctx context.Context, addr, path string) error { return ensureServer(ctx, addr, path, true) }
+	}
+	var warned sync.Once
+	var gaveUp atomic.Pointer[time.Time]
+	return func(ctx context.Context, pipeline string, input *payload.Payload) (*payload.Payload, error) {
+		out, err := post(ctx, pipeline, input)
+		if !errors.Is(err, errUnavailable) {
+			return out, err
+		}
+		if last := gaveUp.Load(); last == nil || time.Since(*last) >= restartAfter {
+			if err = restart(ctx, serverAddr(), ledgerPath); err == nil {
+				if out, err = post(ctx, pipeline, input); !errors.Is(err, errUnavailable) {
+					gaveUp.Store(nil)
+					return out, err
+				}
+			}
+			now := time.Now()
+			gaveUp.Store(&now)
+		}
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		warned.Do(func() {
+			log.Warn("passing results through unoptimized; restart the agent if gascoigne was upgraded", "err", err)
+		})
+		input.Set(payload.AttrSkip, "background server unavailable")
+		return input, nil
 	}
 }
 

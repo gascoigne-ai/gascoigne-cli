@@ -31,6 +31,12 @@ their pipeline's receivers and exporters (`service.Options.Remote`) and POST the
   errors (422) are returned.
 - Runs with other `GASCOIGNE_*` env (raw, cat mode, ledger) stay local. A spawned server drops the
   spawner's `GASCOIGNE_*` env except ledger/config/addr.
+- **Bridges** (`mcp`, `mcp-proxy`: `common.bridge`) live as long as the agent, so they never build
+  filters or optimizers. They keep their ledger (`service.Options.KeepExtensions`) for `retrieve`,
+  `stats` and tool counts. When the server cannot take a payload, `forward` starts it and asks once
+  more, then returns the payload unchanged (`skipped`: background server unavailable) and leaves the
+  server alone for a minute. A bridge still builds the pipeline itself with `GASCOIGNE_SERVER=off`, a
+  memory ledger, or other `GASCOIGNE_*` env that only a local run honors.
 - Package-level patterns use `lazyre` (`TestPatternsCompile` runs `lazyre.Check`), so a served
   run never compiles them.
 
