@@ -7,7 +7,7 @@ words. The technical details follow.
 
 ## [Unreleased]
 
-One optimizer for web content.
+Smaller MCP processes, one optimizer for web content, and fresh prices.
 
 ### In short
 
@@ -16,9 +16,17 @@ One optimizer for web content.
   server instead of each running the optimizers (and the prose model) itself.
 - **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading,
   and the first run rewrites your `config.yaml` on the new keys (previous file: `config.yaml.bak`).
+- **Prices are current** for the newest OpenAI and Gemini models. Dollar figures for `gemini-2.5-pro`, past
+  runs included, now use the cheaper rate Google bills for it.
 
 ### Changed
 
+- Prices checked 2026-12-07: `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-rosalind-research`,
+  `gpt-rosalind-discovery`, `chat-latest`, `gemini-4-neon`, `gemini-3.7-flash` and `gemini-3.5-flash` are
+  priced. `gpt-5.6-sol`, `gpt-6-rosalind` and `gemini-4-carbon`/`argon` moved to their current rates.
+  `gemini-2.5-pro` is priced as `gemini-3.8-flash`, which Google now routes it to.
+- JSON objects whose values are objects turn into tables with nested fields flattened, and stay as they are
+  when a table would not be smaller.
 - `mcp` and `mcp-proxy` optimize on the background server. When it cannot be reached after one restart, a
   result is passed on unoptimized; an MCP process left running across an upgrade can stay in that state
   until the agent restarts. `GASCOIGNE_SERVER=off` keeps optimizing inside the process.
@@ -36,6 +44,13 @@ One optimizer for web content.
 - A config with `web` keys needs this version or later: an older gascoigne or SDK engine fails on it with
   `unknown type "web"`. To go back, restore `config.yaml.bak`.
 - Recorded runs keep the id they ran under, so `gain -by optimizer` shows old and new ids side by side.
+
+### Fixed
+
+- The proxy shortens skill text correctly when a code block holds other fences: only a matching fence
+  closes it.
+- Image events name the agent and model.
+- Some OpenAI IDs (`gpt-5.5-cyber-preview`, two healthcare variants) were priced as another model.
 
 ## [0.12.1] - 2026-12-02
 
