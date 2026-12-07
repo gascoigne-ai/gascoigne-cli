@@ -158,3 +158,19 @@ func TestDashboardLayout(t *testing.T) {
 		t.Error("experiments came back as a panel")
 	}
 }
+
+// The feed flags runs that came from MCP: a bridge's pipeline, or an agent
+// hook on another server's tool. Filtering the feed for "mcp" finds both.
+func TestDashboardFeedFlagsMCPRuns(t *testing.T) {
+	page := string(dashboardHTML)
+	for _, want := range []string{
+		`["mcp", "mcp-proxy"].includes(e.pipeline)`,
+		`/^mcp__?/.test(e.command`,
+		`el("td", { class: "mono" }, e.command || e.key || "—", mcpTag(e))`,
+		`(fromMCP(e) ? " mcp" : "")`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the recent-runs feed lacks %s", want)
+		}
+	}
+}

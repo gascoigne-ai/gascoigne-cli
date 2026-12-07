@@ -124,7 +124,9 @@ One embedded `dashboard.html`, no build step, serving the ledger live.
   accessor; first click largest or A-Z, second reverses, third restores the server's order) and a
   filter box on every table; both survive live refreshes. The recent-runs feed does the same on
   the runs loaded so far (`feedCols`; while sorting or filtering the body is rebuilt from all
-  loaded runs, and older pages keep loading so a rare match can appear). Not kept in the URL
+  loaded runs, and older pages keep loading so a rare match can appear). MCP runs
+  carry an `MCP` tag (`fromMCP`: pipeline `mcp` or `mcp-proxy`, or a command named like another
+  server's MCP tool, as hooks record them) and match the filter `mcp`. Not kept in the URL
   (its hash holds `#run-ID` links). `dashboard_js_test.go` runs the helpers under node.
 - Layout: version in the header, the logo moon's phase = savings rate; tables in equal-height
   boxes, rows rendered as they scroll; deleting data (reset, clear originals) asks twice.

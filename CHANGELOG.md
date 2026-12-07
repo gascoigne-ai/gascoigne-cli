@@ -11,6 +11,7 @@ One optimizer for web content.
 
 ### In short
 
+- **The dashboard flags MCP requests** in Recent runs; type `mcp` in the filter to see only those loaded.
 - **MCP processes stay small.** `gascoigne mcp` and `mcp-proxy` now send results to the background
   server instead of each running the optimizers (and the prose model) itself.
 - **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading,
