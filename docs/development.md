@@ -83,6 +83,38 @@ suite. The `saved` bar fills 10 cells for 100% and is colored green (60%+), yell
 Table columns: `type` is the block types after optimization, `route` the chain that ran (`-`
 means a filter bypassed it, e.g. `minsize`).
 
+### Sample results
+
+Tokens before and after on some fixtures, from `make eval`. The more noise an output carries
+(progress bars, passing tests, `managedFields`, pagination tokens), the more is removed; a source
+diff or a short search result has little to cut.
+
+| Output | Before | After | Saved |
+|---|--:|--:|--:|
+| `npm install --verbose` | 24,655 | 76 | **99.7%** |
+| nginx access log | 73,148 | 436 | **99.4%** |
+| Python `RecursionError` trace | 25,543 | 218 | **99.1%** |
+| `go test -json ./...` | 16,208 | 175 | **98.9%** |
+| `go test` timeout (goroutine dump) | 7,478 | 388 | **94.8%** |
+| `kubectl logs` (JSON) | 23,171 | 2,159 | **90.7%** |
+| `aws ec2 describe-instances` | 33,835 | 4,275 | **87.4%** |
+| `terraform plan` | 10,663 | 1,697 | **84.1%** |
+| `git log` | 4,173 | 1,151 | **72.4%** |
+| `cat lib/benchmark.rb` (comments folded) | 6,390 | 1,746 | **72.7%** |
+| `git diff` of source edits | 3,430 | 2,386 | **30.4%** |
+| `rg` search | 3,161 | 2,655 | **16.0%** |
+| `cat` of a small Go file | 854 | 854 | **0%** |
+
+How to read the suite totals:
+
+- The fixture total (80.9%) is token-weighted. The 33 outputs of 20,000+ tokens hold 54% of all
+  tokens, so a few huge noisy outputs dominate it.
+- The median case saves 62.1%; the 246 cases of 1,000+ tokens save 74.3% (median). 25 cases pass
+  through unchanged.
+- 140 of the 437 cases repeat another case to test detection. The 297 unique cases: 80.4% total,
+  59.1% median.
+- Counts change as fixtures are added: run `make eval` for the current ones.
+
 ## CI and releases
 
 GitHub Actions (`.github/workflows/`): `ci.yml` runs `make check`, `make eval` and a pure-Go

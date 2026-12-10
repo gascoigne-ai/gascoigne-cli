@@ -7,7 +7,7 @@ local ledger so nothing is ever lost.
 | Page | Read it when you want to |
 |---|---|
 | [Getting started](getting-started.md) | install, run your first command, see savings |
-| [Agents](agents.md) | use gascoigne with Claude Code, Codex, Cursor or pi |
+| [Agents](agents.md) | use gascoigne with Claude Code, Codex, Gemini CLI, opencode, Cursor or pi |
 | [MCP](mcp.md) | give any MCP client `fetch`, `compress`, `show`, `retrieve`, `stats`, or optimize another MCP server |
 | [CLI reference](cli.md) | every command, flag and environment variable |
 | [Configuration](configuration.md) | change limits, routes and pipelines; every option of every component |
