@@ -7,8 +7,8 @@ shortens command output, tool results and web pages before they reach the model,
 the agent acts on, and stores each original locally.
 
 **70–99% fewer tokens on noisy output** (test runs, logs, `kubectl` and `terraform` dumps) ·
-**4–27% less tool output in a whole coding session** (median 10%) · every original recoverable
-byte for byte · one static binary, no cgo, no services
+**27% less tool output over two months of our own coding sessions** · every original
+recoverable byte for byte · one static binary, no cgo, no services
 
 `claude · codex · gemini · opencode · pi · cursor` · `16 families` · `150+ tools & formats`
 
@@ -78,12 +78,33 @@ sessions:
 
 Read the 80.9% with care. It is weighted by tokens: the 33 outputs of 20,000+ tokens hold 54% of
 all tokens, so a few huge noisy outputs dominate it. The median case saves 62.1% (74.3% for
-outputs of 1,000+ tokens), and 25 cases pass through unchanged. In the author's own coding
-sessions (an earlier version) tool output was 4–27% smaller, median 10%, because tool output is
-only part of what the model reads each turn. `gascoigne gain` shows your own numbers, and
-`gascoigne dashboard` shows them live.
+outputs of 1,000+ tokens), and 25 cases pass through unchanged. Real sessions save less; see below.
 
 <sub>Tokens are a BPE-style estimate, within ~10% of a real tokenizer · fixtures in <code>testdata/eval</code>, run <code>make eval</code> to reproduce · per-output results: <a href="docs/development.md#sample-results">sample results</a> · what saved tokens are worth: <a href="docs/cost.md">cost</a></sub>
+
+## What our own sessions show
+
+Numbers from the ledger of the sessions that built gascoigne: Claude Code, November to December
+2026, 21,820 tool runs, read with `gascoigne gain`. This is mostly reading and editing Go code,
+which has less noise than logs, so it is a floor for log-heavy work and a fair guide for code work.
+
+| | Runs | Tokens in → out | Saved |
+|---|--:|--:|--:|
+| **All tool output** | 21,820 | 13.8M → 10.0M | **27.5%** |
+| Shell commands (`exec`) | 16,420 | 9.7M → 7.2M | 26.2% |
+| Built-in tools (`hook`) | 4,161 | 2.3M → 2.0M | 13.5% |
+| MCP results | 17 | 1.3M → 0.43M | 65.6% |
+
+By command: `make check` 91%, `rg` 77%, `go test` 70%, `git log` 44%, `grep` 31%, `cat` 21%, `sed` 4%,
+and web pages through `fetch` 41–93%. A day swings with the work: 6% to 86% in one week.
+
+Where the rest went: 29% of the input tokens came from outputs with nothing to cut, and 7% from
+sources that were let through untouched. Output the agent asked for again after it was shortened
+cost 33k extra tokens in total (16 runs), 0.9% of the savings.
+
+These are tool-output tokens only. Prompts, the model's own replies and cached history are not
+counted, so the share of a whole bill is smaller. Expect 20–30% on code-heavy work and much more
+when tests, builds and logs dominate. Check yours after a day with `gascoigne gain`.
 
 ## What it guarantees
 
