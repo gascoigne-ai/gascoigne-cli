@@ -5,9 +5,9 @@ All notable changes to gascoigne. The format follows
 [Semantic Versioning](https://semver.org/). Each release starts with "In short": what changed for you, in plain
 words. The technical details follow.
 
-## [Unreleased]
+## [0.12.2] - 2026-12-10
 
-Smaller MCP processes, one optimizer for web content, and fresh prices.
+Smaller MCP processes, one optimizer for web content, fresh prices, and a README with realistic numbers.
 
 ### In short
 
@@ -16,6 +16,8 @@ Smaller MCP processes, one optimizer for web content, and fresh prices.
   server instead of each running the optimizers (and the prose model) itself.
 - **`html`, `http`, `aria` and `websearch` are now one optimizer, `web`.** Your config keeps loading,
   and the first run rewrites your `config.yaml` on the new keys (previous file: `config.yaml.bak`).
+- **The README and the website state realistic savings.** Eval totals (437 cases, 80.9% of tokens, median
+  62.1%) now sit next to what our own coding sessions saw: 27.5% of tool output over 21,820 runs.
 - **Prices are current** for the newest OpenAI and Gemini models. Dollar figures for `gemini-2.5-pro`, past
   runs included, now use the cheaper rate Google bills for it.
 
